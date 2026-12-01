@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ app_name }}{% endblock %} | DorkLab</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='3.0') }}">
+</head>
+<body>
+{% block body %}{% endblock %}
+<div class="toasts" id="toasts">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="toast toast-{{ cat }}">{{ msg }}</div>
+  {% endfor %}
+</div>
+<script src="{{ url_for('static', filename='js/app.js', v='3.0') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

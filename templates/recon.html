@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl, sev, gate_pill, go %}
+{% block title %}Recon Pack for {{ eng.name }}{% endblock %}
+{% block heading %}Recon Pack{% endblock %}
+{% block subheading %}<a href="{{ url_for('engagements.detail', eng_id=eng.id) }}">Back to {{ eng.name }}</a>. Every practice playbook aimed at one domain, most severe first.{% endblock %}
+{% block content %}
+<div class="card recon-head">
+  <form method="get" class="toolbar">
+    <label for="r-domain" style="margin:0">Domain</label>
+    <select id="r-domain" name="domain" class="auto-submit">
+      {% for d in eng.domains %}<option {{ 'selected' if d == domain }}>{{ d }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-sm" type="submit">Go</button></noscript>
+    <div class="end">{{ gate_pill(verdict) }}</div>
+  </form>
+  {% if not verdict.ok %}
+  <div class="warn" style="margin-top:12px">{{ icon('alert') }}<span>{{ verdict.detail }} You can still copy each query, but live search stays locked.
+    {% if not eng.is_signed %}<a href="{{ url_for('engagements.detail', eng_id=eng.id) }}">Sign the authorisation note</a>.{% endif %}</span></div>
+  {% endif %}
+</div>
+
+<div class="recon-list">
+  {% for item in pack %}
+  {% set p = item.pb %}
+  <div class="recon-item sev-border-{{ p.severity }}">
+    <div class="n">{{ loop.index }}</div>
+    <div class="grow">
+      <div class="r-title"><strong>{{ p.title }}</strong> {{ sev(p.severity) }} <span class="faint small">{{ p.category }}</span></div>
+      <div class="q">{{ hl(item.dork) }}</div>
+      <div class="small muted">{{ p.purpose }}</div>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-sm btn-ghost" data-copy="{{ item.dork }}" data-record="recon" data-category="{{ p.category }}" data-eng="{{ eng.id }}" title="Copy">{{ icon('copy') }}</button>
+      {{ go(item.dork, 'recon', p.category, label='Open', cls='btn btn-sm') }}
+      <a class="btn btn-sm btn-primary" href="{{ url_for('findings.new', engagement=eng.id, title=p.title ~ ' on ' ~ domain, dork=item.dork, severity=p.severity, category=p.category, remediation=p.remediation) }}">{{ icon('plus') }} Finding</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

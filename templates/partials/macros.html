@@ -1,0 +1,57 @@
+{# Shared building blocks. Import with: {% from "partials/macros.html" import icon, hl, pager %} #}
+
+{% macro icon(name, cls='ic') -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#{{ name }}"/></svg>
+{%- endmacro %}
+
+{# Colour-codes a dork: operators, phrases, exclusions, OR groups and unknown operators. #}
+{% macro hl(query) -%}
+{%- set ex = explain(query) -%}
+{%- for t in ex.tokens -%}
+  {%- if t.kind == 'operator' -%}
+    {%- set head, tail = t.text.split(':', 1) -%}
+    <span class="tok tok-operator" title="{{ t.note }}"><b>{{ head }}:</b>{{ tail }}</span>
+  {%- else -%}
+    <span class="tok tok-{{ t.kind }}" title="{{ t.note }}">{{ t.text }}</span>
+  {%- endif -%}
+  {%- if not loop.last and t.text != '(' and loop.nextitem.text != ')' %} {% endif -%}
+{%- endfor -%}
+{%- endmacro %}
+
+{% macro pager(page, endpoint) -%}
+{% if page.pages > 1 or page.total %}
+<div class="pager">
+  <span>Showing {{ (page.page - 1) * page.per_page + 1 if page.total else 0 }}–{{ [page.page * page.per_page, page.total] | min }} of {{ page.total }}</span>
+  {% if page.pages > 1 %}
+  <div class="pages">
+    {% set args = request.args.to_dict() %}
+    {% if page.has_prev %}{% set _ = args.update(page=page.prev_num) %}<a class="btn btn-sm" href="{{ url_for(endpoint, **args) }}">Previous</a>{% endif %}
+    <span class="btn btn-sm btn-ghost" aria-current="page">Page {{ page.page }} / {{ page.pages }}</span>
+    {% if page.has_next %}{% set _ = args.update(page=page.next_num) %}<a class="btn btn-sm" href="{{ url_for(endpoint, **args) }}">Next</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# Severity and status badges #}
+{% macro sev(s) -%}<span class="sev sev-{{ s }}">{{ s }}</span>{%- endmacro %}
+{% macro status(s) -%}<span class="st st-{{ s | replace(' ', '-') }}">{{ s }}</span>{%- endmacro %}
+
+{# Live Gate verdict pill #}
+{% macro gate_pill(v) -%}
+<span class="gate gate-{{ v.level }}" title="{{ v.detail }}">{{ icon('shield' if v.ok else 'alert') }}{{ v.title }}</span>
+{%- endmacro %}
+
+{# Every live search goes through POST /go, where the server checks the Live Gate and logs the query. #}
+{% macro go(dork, source, category='Custom', engine='google', label='Google', cls='btn btn-sm', show_icon=true) -%}
+{%- set v = live_verdict(dork) -%}
+<form method="post" action="{{ url_for('live.go') }}" target="_blank" class="go-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="dork" value="{{ dork }}">
+  <input type="hidden" name="engine" value="{{ engine }}">
+  <input type="hidden" name="source" value="{{ source }}">
+  <input type="hidden" name="category" value="{{ category }}">
+  <button class="{{ cls }}" type="submit" {{ 'disabled' if not v.ok }} title="{{ ('Open in ' ~ {'google': 'Google', 'bing': 'Bing', 'ddg': 'DuckDuckGo'}[engine] ~ ' through the Live Gate') if v.ok else v.title }}" aria-label="Open in search engine">{% if show_icon %}{{ icon('external' if v.ok else 'alert') }}{% endif %}{{ label }}</button>
+</form>
+{%- endmacro %}

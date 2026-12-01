@@ -1,0 +1,21 @@
+{% extends "base.html" if current_user.is_authenticated else "plain.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card error-page">
+  <div class="code">{{ code }}</div>
+  <h2>{{ title }}</h2>
+  <p class="muted">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Back to dashboard</a>
+</div>
+{% endblock %}
+{% block body %}
+<div class="auth-panel" style="min-height:100vh">
+  <div class="card error-page" style="max-width:480px">
+    <div class="code">{{ code }}</div>
+    <h2>{{ title }}</h2>
+    <p class="muted">{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Go to sign in</a>
+  </div>
+</div>
+{% endblock %}

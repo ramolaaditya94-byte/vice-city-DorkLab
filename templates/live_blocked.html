@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl %}
+{% block title %}Blocked by the Live Gate{% endblock %}
+{% block heading %}Blocked by the Live Gate{% endblock %}
+{% block subheading %}No search was sent. Nothing was logged.{% endblock %}
+{% block content %}
+<div class="card blocked">
+  <div class="blocked-icon">{{ icon('shield') }}</div>
+  <h2>{{ verdict.title }}</h2>
+  <p class="muted">{{ verdict.detail }}</p>
+  {% if dork %}<div class="query-box" style="text-align:left"><div class="query-text">{{ hl(dork) }}</div></div>{% endif %}
+  <div class="toolbar" style="justify-content:center;margin-top:18px">
+    {% if verdict.engagement_id %}<a class="btn btn-primary" href="{{ url_for('engagements.detail', eng_id=verdict.engagement_id) }}">{{ icon('shield') }} Open the engagement</a>
+    {% else %}<a class="btn btn-primary" href="{{ url_for('engagements.new') }}">{{ icon('plus') }} Create an engagement</a>{% endif %}
+    <a class="btn" href="{{ url_for('studio.index') }}">{{ icon('wand') }} Back to the Studio</a>
+  </div>
+  <p class="small faint" style="margin-top:18px">Why: the project brief requires a signed scope or authorisation note before any live testing. You can still copy the query for study.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}{{ 'Edit engagement' if eng else 'New engagement' }}{% endblock %}
+{% block heading %}{{ 'Edit engagement' if eng else 'New engagement' }}{% endblock %}
+{% block subheading %}{% if eng %}<a href="{{ url_for('engagements.detail', eng_id=eng.id) }}">Back to {{ eng.name }}</a>{% else %}Step 1 of 2: describe the scope. Step 2: sign the authorisation note.{% endif %}{% endblock %}
+{% block content %}
+<div class="grid-main">
+  <form class="card save-form" method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {% for f, attrs in [(form.name, {'placeholder': 'e.g. College website review'}),
+                        (form.owner, {'placeholder': 'e.g. JIMS IT Department'}),
+                        (form.scope, {'rows': 3, 'placeholder': 'example.com, portal.example.com', 'class_': 'mono'})] %}
+    <div>{{ f.label }}{{ f(**attrs) }}{% for e in f.errors %}<div class="err">{{ e }}</div>{% endfor %}
+      {% if f.name == 'scope' %}<div class="hint">Comma or space separated. Subdomains are included automatically. Up to 10 domains.</div>{% endif %}</div>
+    {% endfor %}
+    <div class="field-grid">
+      <div>{{ form.starts_on.label }}{{ form.starts_on() }}{% for e in form.starts_on.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+      <div>{{ form.ends_on.label }}{{ form.ends_on() }}{% for e in form.ends_on.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+    </div>
+    <div>{{ form.notes.label }}{{ form.notes(rows=3, placeholder='Anything the assessor should remember') }}</div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" type="submit">{{ icon('check') }} {{ 'Save changes' if eng else 'Create engagement' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('engagements.detail', eng_id=eng.id) if eng else url_for('engagements.index') }}">Cancel</a>
+    </div>
+  </form>
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('shield') }} Why engagements?</h3></div>
+    <div class="explain-list">
+      <div class="explain-item"><code>1</code><span>The project brief requires a signed scope or authorisation note before any live testing.</span></div>
+      <div class="explain-item"><code>2</code><span>Until the note is signed, the Live Gate blocks every search against these domains. Copying still works.</span></div>
+      <div class="explain-item"><code>3</code><span>Adding a new domain later removes the signature, so permission always covers the full scope.</span></div>
+      <div class="explain-item"><code>4</code><span>Findings and queries are filed under the engagement and become its PDF report.</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

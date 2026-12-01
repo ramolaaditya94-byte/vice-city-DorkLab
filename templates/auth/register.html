@@ -1,0 +1,43 @@
+{% extends "plain.html" %}
+{% block title %}Create account{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  {% include "auth/_art.html" %}
+  <main class="auth-panel">
+    <div class="auth-card">
+      <h2>Create your account</h2>
+      <p class="sub">Your history and saved queries stay private to you.</p>
+      <form method="post" class="form-stack" novalidate>
+        {{ form.hidden_tag() }}
+        {% for f, attrs in [(form.full_name, {'autocomplete':'name','placeholder':'Aditya Ramola'}),
+                            (form.username, {'autocomplete':'username','placeholder':'letters, numbers, . and _'}),
+                            (form.email, {'autocomplete':'email','placeholder':'you@mail.com'}),
+                            (form.password, {'autocomplete':'new-password','placeholder':'At least 8 characters'}),
+                            (form.confirm, {'autocomplete':'new-password','placeholder':'Type it again'})] %}
+        <div>
+          {{ f.label }}
+          {{ f(**attrs) }}
+          {% for e in f.errors %}<div class="err">{{ e }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div>
+          <label>Mode</label>
+          <div class="mode-pick">
+            {% for sub in form.account_type %}
+            <label class="mode-opt">{{ sub(**{'data-mode': sub.data}) }}
+              <span><b>{{ sub.label.text }}</b><small>{{ 'Studio, playbooks, engagements, findings, reports' if sub.data == 'user' else 'Everything in User, plus AI Quick Query and the AI Assistant' }}</small></span></label>
+            {% endfor %}
+          </div>
+        </div>
+        <div id="dev-code-box" {{ 'hidden' if form.account_type.data != 'developer' }}>
+          {{ form.dev_code.label }}
+          {{ form.dev_code(autocomplete="off", placeholder="Ask the site owner") }}
+          {% for e in form.dev_code.errors %}<div class="err">{{ e }}</div>{% endfor %}
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+      </form>
+      <p class="muted small" style="margin-top:20px">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+    </div>
+  </main>
+</div>
+{% endblock %}

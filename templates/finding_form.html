@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl %}
+{% block title %}{{ 'Edit finding' if finding else 'Log a finding' }}{% endblock %}
+{% block heading %}{{ 'Edit finding' if finding else 'Log a finding' }}{% endblock %}
+{% block subheading %}<a href="{{ url_for('engagements.detail', eng_id=finding.engagement_id) if finding else url_for('findings.index') }}">Back</a>{% endblock %}
+{% block content %}
+<div class="grid-main">
+  <form class="card save-form" method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="field-grid">
+      <div class="full">{{ form.title.label }}{{ form.title(placeholder='e.g. Open directory listing on /uploads/') }}{% for e in form.title.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+      <div>{{ form.engagement_id.label }}{{ form.engagement_id() }}</div>
+      <div>{{ form.category.label }}{{ form.category() }}</div>
+      <div>{{ form.severity.label }}{{ form.severity() }}</div>
+      <div>{{ form.status.label }}{{ form.status() }}</div>
+      <div class="full">{{ form.url.label }}{{ form.url(placeholder='https://') }}{% for e in form.url.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+      <div class="full">{{ form.dork.label }}{{ form.dork(rows=2, class_='mono') }}</div>
+      <div class="full">{{ form.description.label }}{{ form.description(rows=3, placeholder='What exactly was visible? Do not copy personal data here.') }}</div>
+      <div class="full">{{ form.remediation.label }}{{ form.remediation(rows=3) }}</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" type="submit">{{ icon('check') }} {{ 'Save changes' if finding else 'Record finding' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('engagements.detail', eng_id=finding.engagement_id) if finding else url_for('findings.index') }}">Cancel</a>
+    </div>
+  </form>
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('info') }} Severity guide</h3></div>
+    <dl class="kv sev-guide">
+      <dt><span class="sev sev-Critical">Critical</span></dt><dd>Secrets or full data exposed now: keys, passwords, database dumps.</dd>
+      <dt><span class="sev sev-High">High</span></dt><dd>Sensitive files or folders anyone can download.</dd>
+      <dt><span class="sev sev-Medium">Medium</span></dt><dd>Information that helps an attacker: versions, paths, admin pages.</dd>
+      <dt><span class="sev sev-Low">Low</span></dt><dd>Minor exposure with little direct impact.</dd>
+      <dt><span class="sev sev-Info">Info</span></dt><dd>Worth knowing, nothing to fix yet.</dd>
+    </dl>
+    <p class="small muted">Record only where something was exposed. Never download, copy or keep the exposed data itself.</p>
+  </div>
+</div>
+{% endblock %}

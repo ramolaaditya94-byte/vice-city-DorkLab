@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, sev %}
+{% block title %}Reports{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block subheading %}A PDF report per engagement for the domain owner, and CSV exports of your records{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-head"><h3>{{ icon('download') }} Engagement reports</h3><span class="sub">scope, authorisation, severity summary, findings with fixes, query log</span></div>
+  {% if engagements %}
+  <div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>Engagement</th><th>Gate</th><th>Findings</th><th>Worst</th><th style="text-align:right">Download</th></tr></thead>
+      <tbody>
+      {% for e in engagements %}{% set s = summary[e.id] %}
+      <tr>
+        <td><a href="{{ url_for('engagements.detail', eng_id=e.id) }}"><b>{{ e.name }}</b></a><div class="mono small faint">{{ e.domains | join(', ') }}</div></td>
+        <td><span class="gate gate-{{ 'authorised' if e.is_live else 'blocked' }}">{{ e.gate_reason }}</span></td>
+        <td class="small">{{ s.findings }} ({{ s.open }} open)</td>
+        <td>{% if s.worst is not none %}{{ sev(severities[s.worst]) }}{% else %}<span class="faint small">none</span>{% endif %}</td>
+        <td><div class="row-actions">
+          <a class="btn btn-sm btn-primary" href="{{ url_for('reports.engagement_report', eng_id=e.id) }}">{{ icon('download') }} PDF</a>
+          <a class="btn btn-sm" href="{{ url_for('reports.findings_export', engagement=e.id) }}">CSV</a>
+        </div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="big">{{ icon('shield') }}</div>Create an engagement to get a report.</div>
+  {% endif %}
+</div>
+<div class="grid-3">
+  <a class="card export-card" href="{{ url_for('reports.findings_export') }}">{{ icon('alert') }}<div><b>All findings</b><span>{{ n_findings }} rows as CSV</span></div></a>
+  <a class="card export-card" href="{{ url_for('reports.queries_export', pinned=1) }}">{{ icon('star') }}<div><b>Pinned queries</b><span>{{ n_pinned }} rows as CSV</span></div></a>
+  <a class="card export-card" href="{{ url_for('reports.queries_export') }}">{{ icon('clock') }}<div><b>Full activity log</b><span>{{ n_queries }} rows as CSV</span></div></a>
+</div>
+<p class="small faint">CSV files open in Excel. Cells that start with = + - or @ are escaped so a spreadsheet never runs them as formulas.</p>
+{% endblock %}

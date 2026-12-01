@@ -1,0 +1,24 @@
+# Render Blueprint: New > Blueprint > pick this repository. Render asks for the secret values below.
+services:
+  - type: web
+    name: vice-city-dorklab
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: waitress-serve --host=0.0.0.0 --port=$PORT --threads=8 wsgi:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEV_ACCESS_CODE        # your secret code for Developer mode (for anyone signing up)
+        sync: false
+      - key: AI_API_KEY             # optional Gemini key; leave empty to use the built-in engine
+        sync: false
+      - key: OWNER_USERNAME         # your own login, rebuilt every time the free server restarts
+        sync: false
+      - key: OWNER_PASSWORD         # its password (at least 8 characters)
+        sync: false
+      - key: OWNER_NAME
+        value: Aditya Ramola

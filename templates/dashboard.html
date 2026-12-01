@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl, sev, status, go %}
+{% block title %}Mission Control{% endblock %}
+{% block heading %}Mission Control{% endblock %}
+{% block subheading %}Your engagements, open findings and query activity{% endblock %}
+{% block content %}
+<div class="welcome">
+  <div>
+    <h2>Welcome{{ ' back' if engagements }}, {{ current_user.display_name.split(' ')[0] }}</h2>
+    <p>{% if live %}{{ live }} engagement{{ '' if live == 1 else 's' }} cleared for live search. {{ open_count }} finding{{ '' if open_count == 1 else 's' }} still need{{ 's' if open_count == 1 }} attention.{% else %}No engagement is cleared for live search yet. Practise in the Query Studio with example.com, or create an engagement.{% endif %}</p>
+  </div>
+  <div class="end">
+    <a class="btn btn-primary" href="{{ url_for('engagements.new') }}">{{ icon('plus') }} New engagement</a>
+    <a class="btn" href="{{ url_for('studio.index') }}">{{ icon('wand') }} Query Studio</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat hero">
+    <div class="label">{{ icon('shield') }} Live engagements</div>
+    <div class="value">{{ live }}<span class="of">/ {{ engagements | length }}</span></div>
+    <div class="foot-note">signed and inside their window</div>
+  </div>
+  <div class="stat">
+    <div class="label">{{ icon('alert') }} Open findings</div>
+    <div class="value">{{ open_count }}</div>
+    <div class="foot-note">{{ total_findings }} recorded in total</div>
+  </div>
+  <div class="stat">
+    <div class="label">{{ icon('clock') }} Queries this week</div>
+    <div class="value">{{ week_total }}</div>
+    <div class="foot-note">{{ actions.get('open', 0) }} opened live, {{ actions.get('copy', 0) }} copied</div>
+  </div>
+  <div class="stat">
+    <div class="label">{{ icon('star') }} Pinned</div>
+    <div class="value">{{ pinned }}</div>
+    <div class="foot-note">{{ playbooks }} playbooks available</div>
+  </div>
+</div>
+
+<div class="grid-main eq">
+  <div class="card">
+    <div class="card-head"><h3>Engagements</h3><div class="end"><a class="btn btn-sm btn-ghost" href="{{ url_for('engagements.index') }}">All</a></div></div>
+    {% if engagements %}
+    <div class="eng-mini">
+      {% for e in engagements[:4] %}
+      <a class="eng-row" href="{{ url_for('engagements.detail', eng_id=e.id) }}">
+        <span class="dot {{ 'on' if e.is_live else 'off' }}"></span>
+        <span class="grow"><strong>{{ e.name }}</strong><small class="mono">{{ e.domains | join(', ') }}</small></span>
+        <span class="gate gate-{{ 'authorised' if e.is_live else 'blocked' }}">{{ e.gate_reason }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="big">{{ icon('shield') }}</div>No engagements yet. An engagement holds your scope and the signed permission.</div>
+    {% endif %}
+    <p class="small faint" style="margin:auto 0 0;padding-top:14px">{{ icon('info') }} The Live Gate opens a search only for green engagements and the practice domain example.com.</p>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Open findings by severity</h3></div>
+    {% set peak = (by_severity.values() | max) if by_severity else 1 %}
+    <div class="hbars">
+      {% for s in severities %}
+      <div class="hbar">
+        <div class="top">{{ sev(s) }}<span class="muted">{{ by_severity.get(s, 0) }}</span></div>
+        <div class="track"><div class="fill fill-{{ s }}" style="width: {{ ((by_severity.get(s, 0) / peak) * 100) | round(1) }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+    <a class="btn btn-sm btn-ghost" style="margin-top:14px" href="{{ url_for('findings.index') }}">Open the findings tracker</a>
+  </div>
+</div>
+
+<div class="grid-main eq">
+  <div class="card">
+    <div class="card-head"><h3>Query activity</h3><span class="sub">last 7 days</span></div>
+    {% set top = (activity | map(attribute='value') | max) or 1 %}
+    <div class="chart" role="img" aria-label="Queries per day for the last 7 days">
+      {% for d in activity %}
+      <div class="bar-col" title="{{ d.date }}: {{ d.value }}">
+        <span class="n">{{ d.value }}</span>
+        <div class="bar {{ 'zero' if not d.value }}" style="height: {{ (d.value / top * 100) | round(1) if d.value else 3 }}%"></div>
+        <span class="d">{{ d.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Most used operators</h3></div>
+    {% if top_ops %}
+    {% set most = top_ops[0][1] %}
+    <div class="hbars">
+      {% for op, n in top_ops %}
+      <div class="hbar">
+        <div class="top"><code>{{ op }}:</code><span class="muted">{{ n }}</span></div>
+        <div class="track"><div class="fill" style="width: {{ (n / most * 100) | round(1) }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="big">{{ icon('filter') }}</div>Operators you use will appear here.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-main">
+  <div class="card">
+    <div class="card-head"><h3>Recent queries</h3><div class="end"><a class="btn btn-sm btn-ghost" href="{{ url_for('vault.index', tab='log') }}">Activity log</a></div></div>
+    {% if recent %}
+    <div class="feed">
+      {% for r in recent %}
+      <div class="feed-item">
+        <div><div class="q">{{ hl(r.dork) }}</div>
+          <div class="meta"><span class="src src-{{ r.source }}">{{ r.source }}</span><span class="act act-{{ r.action }}">{{ r.action }}</span>{% if r.engagement %}<span>{{ r.engagement.name }}</span>{% endif %}<span title="{{ r.created_at | when }}">{{ r.created_at | ago }}</span></div></div>
+        <button class="btn btn-sm btn-ghost" data-copy="{{ r.dork }}" title="Copy">{{ icon('copy') }}</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="big">{{ icon('clock') }}</div>Queries you copy, open or pin will show up here.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Latest findings</h3><div class="end"><a class="btn btn-sm btn-ghost" href="{{ url_for('findings.new') }}">{{ icon('plus') }} Log</a></div></div>
+    {% if latest_findings %}
+    <div class="feed">
+      {% for f in latest_findings %}
+      <a class="feed-item link-row" href="{{ url_for('findings.edit', finding_id=f.id) }}">
+        <div><strong>{{ f.title }}</strong><div class="meta">{{ sev(f.severity) }}{{ status(f.status) }}<span>{{ f.engagement.name }}</span></div></div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted small">Findings you record during an engagement appear here.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

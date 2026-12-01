@@ -1,0 +1,31 @@
+{% extends "plain.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  {% include "auth/_art.html" %}
+  <main class="auth-panel">
+    <div class="auth-card">
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to your workspace.</p>
+      <form method="post" class="form-stack" novalidate>
+        {{ form.hidden_tag() }}
+        <div>
+          {{ form.identity.label }}
+          {{ form.identity(autocomplete="username", autofocus=true, placeholder="Username or email") }}
+          {% for e in form.identity.errors %}<div class="err">{{ e }}</div>{% endfor %}
+        </div>
+        <div>
+          {{ form.password.label }}
+          {{ form.password(autocomplete="current-password", placeholder="Your password") }}
+          {% for e in form.password.errors %}<div class="err">{{ e }}</div>{% endfor %}
+        </div>
+        <label class="check">{{ form.remember() }} {{ form.remember.label.text }}</label>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="muted small" style="margin-top:20px">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+      {% if public_server %}<div class="warn" style="margin-top:14px">{{ icon('info') }}<span>Free public server: it sleeps after 15 minutes without visitors, and visitor accounts are wiped when it does. Create a new account each visit.</span></div>{% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

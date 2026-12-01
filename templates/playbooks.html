@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl, sev, go %}
+{% block title %}Playbooks{% endblock %}
+{% block heading %}Playbooks{% endblock %}
+{% block subheading %}{{ items | length }} teaching dorks, most severe first. Each one explains what it finds and how to fix it, or what you learn from it.{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search playbooks" aria-label="Search">
+    <select name="category" aria-label="Category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
+    </select>
+    <select name="severity" aria-label="Severity">
+      <option value="">Any severity</option>
+      {% for s in severities %}<option value="{{ s }}" {{ 'selected' if s == severity }}>{{ s }}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit">{{ icon('filter') }} Filter</button>
+    {% if q or category or severity %}<a class="btn btn-ghost" href="{{ url_for('playbooks.index') }}">Reset</a>{% endif %}
+    <div class="end"><span class="muted small">Aim every practice playbook at one domain with an engagement's <b>Recon Pack</b>.</span></div>
+  </form>
+</div>
+
+{% if items %}
+<div class="lib-grid">
+  {% for p in items %}
+  <article class="tpl tpl-{{ p.severity }}">
+    <div class="tpl-cat">{{ p.category }}</div>
+    <div class="tpl-head"><h3>{{ p.title }}</h3>{{ sev(p.severity) }}</div>
+    <div class="q">{{ hl(p.dork) }}</div>
+    <p>{{ p.description }}</p>
+    <p><b>Why it matters:</b> {{ p.purpose }}</p>
+    {% if p.category == 'OSINT Research' %}
+    <div class="fix learn">{{ icon('book') }}<span><b>What you learn:</b> {{ p.remediation | replace('Learning resource: ', '') }}</span></div>
+    {% else %}
+    <div class="fix">{{ icon('shield') }}<span><b>How to fix:</b> {{ p.remediation }}</span></div>
+    {% endif %}
+    <div class="actions">
+      <button class="btn btn-sm btn-primary" data-copy="{{ p.dork }}" data-record="playbook" data-category="{{ p.category }}">{{ icon('copy') }} Copy</button>
+      {{ go(p.dork, 'playbook', p.category) }}
+      <button class="btn btn-sm" data-pin-dork="{{ p.dork }}" data-pin-label="{{ p.title }}" data-pin-category="{{ p.category }}" data-pin-source="playbook">{{ icon('star') }} Pin</button>
+      <a class="btn btn-sm" href="{{ url_for('studio.index', dork=p.dork, category=p.category, title=p.title) }}">{{ icon('wand') }} Use in Studio</a>
+      {% if is_dev %}<a class="btn btn-sm btn-ghost" href="{{ url_for('assistant.index', q=p.dork) }}">{{ icon('spark') }} Explain</a>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state"><div class="big">{{ icon('book') }}</div>No playbooks match these filters.</div>
+{% endif %}
+{% endblock %}

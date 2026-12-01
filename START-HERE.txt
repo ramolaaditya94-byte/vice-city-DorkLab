@@ -1,0 +1,95 @@
+=====================================================================
+   DORKLAB v3 (FINAL)  -  START HERE  (easy steps)
+=====================================================================
+
+Your website already lives on Render at:
+      https://vice-city-dorklab.onrender.com
+Version 3 only needs to be UPLOADED to the same GitHub repository.
+Render sees the new files and rebuilds the website by itself.
+
+
+---------------------------------------------------------------------
+ PART A:  UPDATE YOUR WEBSITE TO v3   (about 10 minutes, needs Wi-Fi)
+---------------------------------------------------------------------
+
+STEP 1. Unpack a CLEAN copy
+   - Find  dorklab-v3.zip  in your Downloads.
+   - Right-click it  >  "Extract All..."  >  type   C:\upload-v3   >  "Extract".
+   - Do NOT run start.bat in this folder. It must stay clean.
+   - Open  C:\upload-v3\dorklab . You should see folders like
+     routes, static, templates, utils, docs, tests and files like app.py.
+     There must be NO folder called  instance  or  venv  or  __pycache__ .
+
+STEP 2. Upload to GitHub
+   - Go to github.com and open the repository that Render uses
+     (the one you made for vice-city-dorklab).
+   - Click "Add file"  >  "Upload files".
+   - In  C:\upload-v3\dorklab  press Ctrl + A to select everything.
+   - Drag it all onto the GitHub page. Wait until every file is listed.
+   - Click the green "Commit changes" button.
+   - GitHub replaces the old files with the new ones.
+
+STEP 3. Let Render rebuild
+   - Go to render.com and open the service  vice-city-dorklab .
+   - You will see a new deploy start. Wait until it says "Live"
+     (about 3 to 5 minutes).
+   - Your secret settings (developer code, AI key, owner login) stay
+     exactly as they are. Do not change them.
+
+STEP 4. Check it
+   - Open  https://vice-city-dorklab.onrender.com  in Chrome.
+   - The sign-in page now shows a neon sunset and typing dorks.
+     If you still see the old page, press Ctrl + F5.
+   - Sign in with your saved developer login.
+   - Open Query Studio. You should see the big "Your dork" panel at the top
+     with the 4 steps: Choose, Build, Review, Run.
+   - Scroll to the very bottom: "AI Quick Query" is a closed drawer there.
+
+
+---------------------------------------------------------------------
+ ON VIVA DAY (3 December)
+---------------------------------------------------------------------
+   1. 5 minutes before: open the website link in Chrome.
+      The free server may be asleep; the first visit takes about 1 minute.
+   2. Sign in with your saved developer login.
+   3. Follow the demo table in  docs\VIVA_GUIDE.md  (read it once tonight).
+
+   Wi-Fi problem at college? Use Part B as a backup on your laptop.
+
+
+---------------------------------------------------------------------
+ PART B:  RUN IT ON YOUR LAPTOP   (backup, works without internet later)
+---------------------------------------------------------------------
+STEP 1. Extract  dorklab-v3.zip  into a NEW folder, for example  C:\dorklab-v3
+        (not the upload folder from Part A).
+STEP 2. Double-click  start.bat  inside  C:\dorklab-v3\dorklab .
+        "Windows protected your PC"?  Click "More info", then "Run anyway".
+        The first time it needs Wi-Fi for about 1 minute.
+        Wait for:   DorkLab is running
+STEP 3. Open Chrome at   127.0.0.1:5000
+        Username:  demo        Password:  DorkLab@2026
+STEP 4. Keep the black window open (minimised) while you use it.
+        Close it to stop.
+
+
+---------------------------------------------------------------------
+ KEEP THESE SAFE
+---------------------------------------------------------------------
+ - Never paste your Gemini key (it starts with AQ.) into GitHub or a chat.
+   It belongs only in Render > Environment.
+ - Never upload a folder called  instance  to GitHub. It holds secrets.
+
+
+---------------------------------------------------------------------
+ IF SOMETHING GOES WRONG
+---------------------------------------------------------------------
+ Render deploy says "Failed"     ->  Open the deploy log, take a photo, ask.
+ The site shows the old design   ->  Press Ctrl + F5 in Chrome.
+ "This site can't be reached"    ->  Laptop: start.bat is not running.
+ "Python was not found"          ->  Install Python from python.org and
+                                      tick "Add python.exe to PATH".
+ A button says "Blocked"         ->  That is the Live Gate (the safety lock).
+                                      Use example.com, a research site such as
+                                      github.com, or sign the engagement.
+ inurl: finds nothing            ->  Addresses have no spaces. Write
+                                      inurl:awesome-osint, not "awesome osint".

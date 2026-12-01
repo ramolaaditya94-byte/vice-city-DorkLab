@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, sev, pager %}
+{% block title %}Findings{% endblock %}
+{% block heading %}Findings{% endblock %}
+{% block subheading %}Every exposure you recorded, with its severity, status and fix{% endblock %}
+{% block content %}
+<div class="sev-strip">
+  {% for s in severities %}
+  <a class="sev-tile sev-tile-{{ s }} {{ 'on' if s == severity }}" href="{{ url_for('findings.index', severity=s if s != severity else None, engagement=engagement.id if engagement else None) }}">
+    <span class="v">{{ counts.get(s, 0) }}</span><span class="l">{{ s }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <form class="toolbar" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search title, URL or description" aria-label="Search">
+    <select name="engagement" aria-label="Engagement">
+      <option value="">All engagements</option>
+      {% for e in engagements %}<option value="{{ e.id }}" {{ 'selected' if engagement and e.id == engagement.id }}>{{ e.name }}</option>{% endfor %}
+    </select>
+    <select name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for s in statuses %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}
+    </select>
+    {% if severity %}<input type="hidden" name="severity" value="{{ severity }}">{% endif %}
+    <button class="btn" type="submit">{{ icon('filter') }} Filter</button>
+    {% if q or engagement or status or severity %}<a class="btn btn-ghost" href="{{ url_for('findings.index') }}">Reset</a>{% endif %}
+    <div class="end">
+      <a class="btn btn-sm btn-primary" href="{{ url_for('findings.new', engagement=engagement.id if engagement else None) }}">{{ icon('plus') }} Log finding</a>
+      <a class="btn btn-sm" href="{{ url_for('reports.findings_export', engagement=engagement.id if engagement else None) }}">{{ icon('download') }} CSV</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  {% if page.items %}
+  <div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>Finding</th><th>Severity</th><th>Status</th><th>Engagement</th><th>Updated</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+      {% for f in page.items %}
+      <tr>
+        <td><a href="{{ url_for('findings.edit', finding_id=f.id, back='list') }}"><b>{{ f.title }}</b></a>{% if f.url %}<div class="mono small faint break">{{ f.url }}</div>{% endif %}</td>
+        <td>{{ sev(f.severity) }}</td>
+        <td><select class="status-select st-{{ f.status | replace(' ', '-') }}" data-status-url="{{ url_for('findings.set_status', finding_id=f.id) }}" aria-label="Status">
+          {% for s in statuses %}<option {{ 'selected' if s == f.status }}>{{ s }}</option>{% endfor %}</select></td>
+        <td class="small"><a href="{{ url_for('engagements.detail', eng_id=f.engagement_id) }}">{{ f.engagement.name }}</a></td>
+        <td class="small muted" title="{{ f.updated_at | when }}" style="white-space:nowrap">{{ f.updated_at | ago }}</td>
+        <td><div class="row-actions">
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('findings.edit', finding_id=f.id, back='list') }}" title="Edit">{{ icon('edit') }}</a>
+          <form method="post" action="{{ url_for('findings.delete', finding_id=f.id) }}" data-confirm="Delete the finding “{{ f.title }}”?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-ghost" type="submit" title="Delete">{{ icon('trash') }}</button>
+          </form>
+        </div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page, 'findings.index') }}
+  {% else %}
+  <div class="empty-state"><div class="big">{{ icon('alert') }}</div>
+    {% if q or engagement or status or severity %}No findings match these filters.{% else %}No findings yet. Open an engagement's Recon Pack and log what you find.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl, sev, status %}
+{% block title %}{{ eng.name }}{% endblock %}
+{% block heading %}{{ eng.name }}{% endblock %}
+{% block subheading %}<a href="{{ url_for('engagements.index') }}">All engagements</a>{% endblock %}
+{% block content %}
+<div class="eng-hero {{ 'live' if eng.is_live else 'locked' }}">
+  <div class="grow">
+    <span class="gate gate-{{ 'authorised' if eng.is_live else 'blocked' }}">{{ icon('shield' if eng.is_live else 'alert') }}{{ eng.gate_reason }}</span>
+    <div class="mono domains-lg">{{ eng.domains | join(',  ') }}</div>
+    <div class="meta">
+      <span>{{ icon('globe') }} {{ eng.owner or 'Owner not given' }}</span>
+      <span>{{ icon('clock') }} {% if eng.starts_on or eng.ends_on %}{{ eng.starts_on.strftime('%d %b %Y') if eng.starts_on else 'open start' }} to {{ eng.ends_on.strftime('%d %b %Y') if eng.ends_on else 'open end' }}{% else %}No testing window set{% endif %}</span>
+      <span class="chip">{{ eng.status }}</span>
+    </div>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="{{ url_for('engagements.recon', eng_id=eng.id) }}">{{ icon('wand') }} Recon Pack</a>
+    <a class="btn" href="{{ url_for('reports.engagement_report', eng_id=eng.id) }}">{{ icon('download') }} PDF report</a>
+    <a class="btn btn-ghost" href="{{ url_for('engagements.edit', eng_id=eng.id) }}">{{ icon('edit') }} Edit</a>
+  </div>
+</div>
+
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+  {% set open_n = findings | selectattr('status', 'in', ['Open', 'Reported']) | list | length %}
+  <div class="stat"><div class="label">{{ icon('alert') }} Open findings</div><div class="value">{{ open_n }}</div></div>
+  <div class="stat"><div class="label">{{ icon('check') }} Fixed</div><div class="value">{{ findings | selectattr('status', 'equalto', 'Fixed') | list | length }}</div></div>
+  <div class="stat"><div class="label">{{ icon('clock') }} Queries logged</div><div class="value">{{ n_queries }}</div></div>
+</div>
+
+<div class="grid-main">
+  <div class="card">
+    <div class="card-head"><h3>Findings</h3>
+      <div class="end"><a class="btn btn-sm btn-primary" href="{{ url_for('findings.new', engagement=eng.id) }}">{{ icon('plus') }} Log finding</a></div></div>
+    {% if findings %}
+    <div class="finding-list">
+      {% for f in findings %}
+      <div class="finding sev-border-{{ f.severity }}">
+        <div class="grow">
+          <div class="f-title"><a href="{{ url_for('findings.edit', finding_id=f.id) }}">{{ f.title }}</a></div>
+          {% if f.url %}<div class="mono small faint break">{{ f.url }}</div>{% endif %}
+          {% if f.remediation %}<div class="small muted" style="margin-top:4px"><b>Fix:</b> {{ f.remediation }}</div>{% endif %}
+        </div>
+        <div class="f-side">
+          {{ sev(f.severity) }}
+          <select class="status-select st-{{ f.status | replace(' ', '-') }}" data-status-url="{{ url_for('findings.set_status', finding_id=f.id) }}" aria-label="Status">
+            {% for s in STATUSES %}<option {{ 'selected' if s == f.status }}>{{ s }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="big">{{ icon('alert') }}</div>No findings yet. Run the Recon Pack and log what you find.</div>
+    {% endif %}
+  </div>
+
+  <div style="display:grid;gap:20px">
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('shield') }} Authorisation note</h3></div>
+      {% if sign %}
+      <p class="small muted" style="margin-top:0">Live search against these domains is blocked until this note is signed.</p>
+      <form method="post" action="{{ url_for('engagements.sign', eng_id=eng.id) }}" class="save-form">
+        {{ sign.hidden_tag() }}
+        <div>{{ sign.authorised_by.label }}{{ sign.authorised_by(placeholder='e.g. Mr. R. Sharma, IT Head') }}</div>
+        <div>{{ sign.auth_reference.label }}{{ sign.auth_reference(placeholder='e.g. E-mail dated 28 Nov 2026') }}</div>
+        <div>{{ sign.signed_on.label }}{{ sign.signed_on() }}</div>
+        <label class="check declare">{{ sign.confirmed() }} <span>{{ sign.confirmed.label.text }}</span></label>
+        <button class="btn btn-primary" type="submit">{{ icon('check') }} Sign and unlock</button>
+      </form>
+      {% else %}
+      <dl class="kv">
+        <dt>Permission from</dt><dd>{{ eng.authorised_by }}</dd>
+        <dt>Reference</dt><dd>{{ eng.auth_reference }}</dd>
+        <dt>Dated</dt><dd>{{ eng.signed_on.strftime('%d %b %Y') }}</dd>
+        <dt>Declaration</dt><dd>Signed by {{ current_user.display_name }}</dd>
+      </dl>
+      <form method="post" action="{{ url_for('engagements.revoke', eng_id=eng.id) }}" data-confirm="Withdraw the signature? Live search for this scope will be blocked again.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-ghost" type="submit">Withdraw signature</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Recent queries</h3><div class="end"><a class="btn btn-sm btn-ghost" href="{{ url_for('vault.index', tab='log', engagement=eng.id) }}">All</a></div></div>
+      {% if recent %}
+      <div class="feed">
+        {% for r in recent %}
+        <div class="feed-item"><div><div class="q">{{ hl(r.dork) }}</div><div class="meta"><span class="src src-{{ r.source }}">{{ r.source }}</span><span class="act act-{{ r.action }}">{{ r.action }}</span><span>{{ r.created_at | ago }}</span></div></div></div>
+        {% endfor %}
+      </div>
+      {% else %}<p class="muted small">No queries logged for this engagement yet.</p>{% endif %}
+    </div>
+    {% if eng.notes %}<div class="card"><div class="card-head"><h3>Notes</h3></div><p class="muted small" style="margin:0;white-space:pre-line">{{ eng.notes }}</p></div>{% endif %}
+    <div class="toolbar">
+      <form method="post" action="{{ url_for('engagements.toggle_status', eng_id=eng.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm" type="submit">{{ 'Close engagement' if eng.status == 'Active' else 'Reopen engagement' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('engagements.delete', eng_id=eng.id) }}" data-confirm="Delete “{{ eng.name }}” and all its findings? Logged queries are kept.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-danger" type="submit">{{ icon('trash') }} Delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

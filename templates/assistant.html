@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}AI Assistant{% endblock %}
+{% block heading %}AI Assistant{% endblock %}
+{% block subheading %}Talk normally. Ask about dorking, or tell me what to find on Google or YouTube.{% endblock %}
+{% block content %}
+<div class="grid-main">
+  <div class="card chat-card">
+    <div class="chat" id="chat" aria-live="polite">
+      <div class="msg bot">
+        <div class="bubble">
+          <b>Hi, I'm the DorkLab assistant.</b> Ask me anything about Google dorking, or say what you want to find,
+          for example <i>"dorking panel on Google"</i>, <i>"Elden Ring guides on YouTube"</i> or <i>"Atomic Habits book"</i>.
+          I'll build the search; you <b>Apply</b> it or <b>Open</b> it.
+        </div>
+      </div>
+    </div>
+    <div class="starters" id="starters">
+      {% for q in starters %}<button type="button" class="chip" data-starter="{{ q }}">{{ q }}</button>{% endfor %}
+    </div>
+    <form class="ask-bar" id="ask-form" autocomplete="off">
+      <input type="text" id="ask-input" maxlength="500" placeholder="Message the assistant" value="{{ request.args.get('q', '') }}" aria-label="Your message">
+      <button class="btn btn-primary" type="submit" id="ask-btn">{{ icon('send') }} Send</button>
+    </form>
+  </div>
+  <div style="display:grid;gap:20px">
+    <div class="card">
+      <div class="card-head"><h3>How it works</h3></div>
+      <div class="explain-list">
+        <div class="explain-item"><span class="step-no">1</span><span>Say hi, ask a question, or describe a search in your own words: a topic, a book, a film, a streamer, a game, or a check on your target.</span></div>
+        <div class="explain-item"><span class="step-no">2</span><span>Search requests come back as a <b>Google</b> card and a <b>YouTube</b> card.</span></div>
+        <div class="explain-item"><span class="step-no">3</span><span><b>Apply</b> sends the Google query into the Query Studio fields. <b>Open</b> runs it in a new tab through the Live Gate.</span></div>
+        <div class="explain-item"><span class="step-no">4</span><span>{% if ai_enabled %}Gemini writes the answers. If it fails, the built-in engine answers and says why.{% else %}No Gemini key is set, so the built-in engine answers. Add <code>AI_API_KEY</code> to use Gemini.{% endif %}</span></div>
+      </div>
+      <div class="chips" style="margin-top:14px"><span class="chip chip-op">Engine: {{ 'Gemini + built-in' if ai_enabled else 'Built-in (offline)' }}</span></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('shield') }} Ground rules</h3></div>
+      <p class="muted small" style="margin:0">Topic searches and searches on public research platforms (GitHub, IMDb, Reddit, arXiv and others) open freely.
+        Any other website opens only for example.com or a signed engagement, and searches that hunt for leaks are blocked.
+        The assistant never builds searches for pirated content.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/assistant.js', v='3.0') }}"></script>{% endblock %}

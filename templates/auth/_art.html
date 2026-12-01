@@ -1,0 +1,23 @@
+{% from "partials/macros.html" import icon, hl %}
+{% set demo = ['site:imdb.com intitle:interstellar',
+               '(site:github.com OR site:gitlab.com) inurl:awesome-osint',
+               'site:owasp.org filetype:pdf "top 10"',
+               'site:example.com intitle:"index of" (filetype:env OR filetype:bak)',
+               'site:reddit.com "interstellar" (explained OR ending OR theory) -meme'] %}
+<aside class="auth-art">
+  <a class="brand" href="{{ url_for('auth.login') }}">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="40" height="40">
+    <span><strong>DorkLab</strong><small>Advanced Google Dorking Panel</small></span>
+  </a>
+  <div class="sun" aria-hidden="true"></div>
+  <div class="grid-floor" aria-hidden="true"></div>
+  <div class="auth-copy">
+    <h1>Ask Google exactly what you mean.</h1>
+    <p>A normal search matches words anywhere. A dork pins them to one site, one file type or one part of the page.
+       DorkLab builds the dork with you, explains every part and checks your permission before it opens.</p>
+    <div class="console" aria-label="Example dorks">
+      <span class="prompt">dork</span><span class="typed" id="console-typed" data-examples='{{ demo | tojson }}'>{{ hl(demo[0]) }}</span>
+    </div>
+  </div>
+  <p class="auth-foot">For learning and authorised testing. DorkLab never sends traffic to any website itself.</p>
+</aside>

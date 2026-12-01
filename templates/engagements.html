@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Engagements{% endblock %}
+{% block heading %}Engagements{% endblock %}
+{% block subheading %}An engagement is one authorised assessment: its scope, the signed permission, its findings and report{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <a class="btn btn-primary" href="{{ url_for('engagements.new') }}">{{ icon('plus') }} New engagement</a>
+  <span class="muted small">Live search unlocks only for engagements that are signed, active and inside their dates.</span>
+</div>
+{% if engagements %}
+<div class="eng-grid">
+  {% for e in engagements %}
+  {% set st = stats[e.id] %}
+  <a class="eng-card {{ 'live' if e.is_live else 'locked' }}" href="{{ url_for('engagements.detail', eng_id=e.id) }}">
+    <div class="eng-top">
+      <span class="gate gate-{{ 'authorised' if e.is_live else 'blocked' }}">{{ icon('shield' if e.is_live else 'alert') }}{{ e.gate_reason }}</span>
+      <span class="chip">{{ e.status }}</span>
+    </div>
+    <h3>{{ e.name }}</h3>
+    <div class="mono small domains">{{ e.domains | join(', ') }}</div>
+    <div class="faint small">{{ e.owner or 'Owner not given' }}</div>
+    <div class="eng-stats">
+      <span><b>{{ st.open }}</b> open</span><span><b>{{ st.findings }}</b> findings</span><span><b>{{ st.queries }}</b> queries</span>
+    </div>
+    {% if e.is_signed %}<div class="faint small">Signed by {{ e.authorised_by }} on {{ e.signed_on.strftime('%d %b %Y') }}</div>
+    {% else %}<div class="small" style="color:var(--warn)">Authorisation note not signed yet</div>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+  <div class="big">{{ icon('shield') }}</div>
+  <p>No engagements yet.</p>
+  <p class="small">Create one for a domain you own or have written permission to assess. Until then you can practise with example.com in the Query Studio.</p>
+  <a class="btn btn-primary" href="{{ url_for('engagements.new') }}">{{ icon('plus') }} Create the first engagement</a>
+</div>
+{% endif %}
+{% endblock %}

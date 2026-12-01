@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl, go %}
+{% block title %}Academy{% endblock %}
+{% block heading %}Academy{% endblock %}
+{% block subheading %}Every operator with a working example, why a dork finds what a normal search cannot, and how to use it responsibly.{% endblock %}
+{% block content %}
+<section class="welcome">
+  <div>
+    <h2>A dork is a search with rules.</h2>
+    <p>A normal search looks for your words anywhere on any page. Operators such as <code>site:</code>,
+       <code>filetype:</code> and <code>intitle:</code> tell Google where the words must be, which site to stay on
+       and what kind of file to return. That precision is what makes dorking useful for research, and why it needs permission when it points at someone's website.</p>
+  </div>
+  <div class="end"><a class="btn btn-primary" href="{{ url_for('studio.index') }}">{{ icon('wand') }} Open the Studio</a></div>
+</section>
+
+<section>
+  <div class="card-head"><h2>Operators</h2><span class="sub">{{ operators | length }} that work today</span></div>
+  <div class="op-grid">
+    {% for name, what, example, finds in operators %}
+    <article class="op-card">
+      <div class="op-name">{{ name }}</div>
+      <p>{{ what }}</p>
+      <div class="q">{{ hl(example) }}</div>
+      <p class="small">{{ finds }}</p>
+      <div class="actions">
+        {{ go(example, 'studio', 'OSINT Research', label='Open') }}
+        <a class="btn btn-sm" href="{{ url_for('studio.index', dork=example) }}">{{ icon('wand') }} Try in Studio</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="hint">Retired by Google and flagged by the Studio's checker: {% for r in retired %}<code>{{ r }}:</code>{{ ', ' if not loop.last }}{% endfor %}.</p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Dork or normal search?</h2><span class="sub">open both and compare the first page of results</span></div>
+  <div class="versus">
+    {% for normal, dork, why in versus %}
+    <div class="versus-row">
+      <div>
+        <h4>Normal search</h4>
+        <div class="q">{{ normal }}</div>
+        {{ go(normal, 'studio', 'OSINT Research', label='Open') }}
+      </div>
+      <div class="dork">
+        <h4>Dork</h4>
+        <div class="q">{{ hl(dork) }}</div>
+        <p>{{ why }}</p>
+        <div class="go-form">{{ go(dork, 'studio', 'OSINT Research', label='Open', cls='btn btn-sm btn-primary') }}
+          <a class="btn btn-sm" href="{{ url_for('studio.index', dork=dork) }}">{{ icon('wand') }} Try in Studio</a></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <div class="card-head"><h2>What each playbook category teaches</h2><span class="sub">{{ categories | length }} categories</span></div>
+  <div class="cat-grid">
+    {% for name, n, note in categories %}
+    <a class="cat-card" href="{{ url_for('playbooks.index', category=name) }}">
+      <b>{{ name }}</b><span>{{ note }}</span><small>{{ n }} playbook{{ 's' if n != 1 }}</small>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{ icon('shield') }}Responsible use</h2></div>
+  <ol class="rules">
+    <li><b>Practise on example.com.</b> It is reserved for documentation, so it belongs to nobody.</li>
+    <li><b>Get permission in writing</b> before you point a dork at a real website, and record it as a signed engagement.</li>
+    <li><b>Stop at the search result.</b> Note the address of exposed data; do not open, download or share the data itself.</li>
+    <li><b>Report it to the owner</b> with the fix, using the engagement report.</li>
+    <li><b>Know the law.</b> Searching is legal. Using someone else's exposed data without permission can break the IT Act 2000, sections 43 and 66.</li>
+  </ol>
+  <p class="hint">DorkLab enforces rules 1 and 2 with the Live Gate: exposure searches open only on example.com or a domain from a signed, active engagement.</p>
+</section>
+{% endblock %}

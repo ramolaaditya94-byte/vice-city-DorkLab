@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ app_name }}{% endblock %} | DorkLab</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v='3.0') }}">
+</head>
+<body>
+{% set nav = [
+  ('Workspace', [('dashboard.index','Mission Control','grid'), ('studio.index','Query Studio','wand'),
+                 ('playbooks.index','Playbooks','book'), ('academy.index','Academy','info'),
+                 ('assistant.index','AI Assistant','spark')]),
+  ('Investigate', [('engagements.index','Engagements','shield'), ('findings.index','Findings','alert'),
+                   ('reports.index','Reports','download')]),
+  ('Records', [('vault.index','Query Vault','star'), ('account.index','Account','gear')])
+] %}
+{% set active_ep = (request.endpoint or '').split('.')[0] ~ '.index' %}
+{% from "partials/macros.html" import icon %}
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard.index') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="34" height="34">
+      <span><strong>DorkLab</strong><small>Google Dorking Panel</small></span>
+    </a>
+    <nav>
+      {% for group, items in nav %}
+      <div class="nav-group">{{ group }}</div>
+      {% for ep, label, ic in items %}
+      {% if ep == 'assistant.index' and not is_dev %}
+      <a class="nav-link locked" href="{{ url_for('account.index') }}" title="Developer mode only">{{ icon(ic) }}<span>{{ label }}</span><span class="lock">Dev</span></a>
+      {% else %}
+      <a class="nav-link {{ 'active' if ep == active_ep }}"
+         href="{{ url_for(ep) }}">{{ icon(ic) }}<span>{{ label }}</span></a>
+      {% endif %}
+      {% endfor %}
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user-chip">
+        <span class="avatar">{{ current_user.display_name[:1] | upper }}</span>
+        <span class="who"><strong>{{ current_user.display_name }}</strong><small>@{{ current_user.username }} <span class="mode-badge sm {{ 'dev' if is_dev else '' }}">{{ 'Developer' if is_dev else 'User' }}</span></small></span>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-block" type="submit">{{ icon('logout') }} Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <div class="scrim" data-close-sidebar></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" data-open-sidebar aria-label="Open menu">{{ icon('menu') }}</button>
+      <div class="page-head">
+        <h1>{% block heading %}{% endblock %}</h1>
+        <p>{% block subheading %}{% endblock %}</p>
+      </div>
+      <div class="top-actions">
+        <button class="kbd-hint" data-open-palette title="Quick navigation">{{ icon('search') }}<span>Jump to</span><kbd>Ctrl K</kbd></button>
+        <button class="icon-btn" data-toggle-theme aria-label="Switch theme" title="Switch dark / light">{{ icon('moon', 'ic ic-dark') }}{{ icon('sun', 'ic ic-light') }}</button>
+      </div>
+    </header>
+    <section class="content">
+      {% block content %}{% endblock %}
+    </section>
+    <footer class="foot">DorkLab v3, an educational OSINT panel. Every live search passes the Live Gate, and DorkLab never sends traffic to a target itself.{% if public_server %} This free public server resets visitor data when it sleeps.{% endif %}</footer>
+  </main>
+</div>
+
+<div class="toasts" id="toasts">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <div class="toast toast-{{ cat }}">{{ msg }}</div>
+  {% endfor %}
+</div>
+
+<div class="palette" id="palette" hidden>
+  <div class="palette-box" role="dialog" aria-label="Quick navigation">
+    <input type="text" id="palette-input" placeholder="Type a page name" autocomplete="off">
+    <ul id="palette-list">
+      {% for group, items in nav %}{% for ep, label, ic in items %}
+      <li><a href="{{ url_for(ep) }}">{{ icon(ic) }}<span>{{ label }}</span><small>{{ group }}</small></a></li>
+      {% endfor %}{% endfor %}
+      <li><a href="{{ url_for('engagements.new') }}">{{ icon('plus') }}<span>New engagement</span><small>Action</small></a></li>
+      <li><a href="{{ url_for('findings.new') }}">{{ icon('plus') }}<span>Log a finding</span><small>Action</small></a></li>
+      <li><a href="{{ url_for('vault.index', tab='log') }}">{{ icon('clock') }}<span>Activity log</span><small>Records</small></a></li>
+      <li><a href="{{ url_for('reports.findings_export') }}">{{ icon('download') }}<span>Export all findings (CSV)</span><small>Export</small></a></li>
+    </ul>
+  </div>
+</div>
+
+<div class="modal" id="confirm-modal" hidden>
+  <div class="modal-box">
+    <h3 id="confirm-title">Are you sure?</h3>
+    <p id="confirm-text"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-confirm-cancel>Cancel</button>
+      <button class="btn btn-danger" data-confirm-ok>Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js', v='3.0') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
