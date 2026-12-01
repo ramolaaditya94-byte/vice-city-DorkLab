@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl, pager, go %}
+{% block title %}Query Vault{% endblock %}
+{% block heading %}Query Vault{% endblock %}
+{% block subheading %}Pinned queries with labels and notes, and the activity log of everything you copied, opened or pinned{% endblock %}
+{% block content %}
+<div class="tabs">
+  <a class="tab {{ 'on' if tab == 'pinned' }}" href="{{ url_for('vault.index', tab='pinned') }}">{{ icon('star') }} Pinned <span class="count">{{ counts.pinned }}</span></a>
+  <a class="tab {{ 'on' if tab == 'log' }}" href="{{ url_for('vault.index', tab='log') }}">{{ icon('clock') }} Activity log <span class="count">{{ counts.log }}</span></a>
+</div>
+
+<div class="card">
+  <form class="toolbar" method="get">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search dork, label or notes" aria-label="Search">
+    <select name="source" aria-label="Source">
+      <option value="">All sources</option>
+      {% for s in sources %}<option value="{{ s }}" {{ 'selected' if s == source }}>{{ s | capitalize }}</option>{% endfor %}
+    </select>
+    <select name="engagement" aria-label="Engagement">
+      <option value="">All engagements</option>
+      {% for e in engagements %}<option value="{{ e.id }}" {{ 'selected' if engagement and e.id == engagement.id }}>{{ e.name }}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit">{{ icon('filter') }} Filter</button>
+    {% if q or source or engagement %}<a class="btn btn-ghost" href="{{ url_for('vault.index', tab=tab) }}">Reset</a>{% endif %}
+    <div class="end">
+      <a class="btn btn-sm" href="{{ url_for('reports.queries_export', pinned=1 if tab == 'pinned' else None) }}">{{ icon('download') }} CSV</a>
+    </div>
+  </form>
+</div>
+
+{% if page.items %}
+<div class="saved-list">
+  {% for r in page.items %}
+  <article class="saved-item {{ 'fav' if r.pinned }}">
+    <form method="post" action="{{ url_for('vault.pin', qid=r.id) }}" data-pin>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="star-btn {{ 'on' if r.pinned }}" type="submit" title="Pin or unpin" aria-pressed="{{ 'true' if r.pinned else 'false' }}">
+        {{ icon('star-fill', 'ic ic-on') }}{{ icon('star', 'ic ic-off') }}
+      </button>
+    </form>
+    <div style="min-width:0">
+      {% if r.label %}<h3>{{ r.label }}</h3>{% endif %}
+      <div class="q">{{ hl(r.dork) }}</div>
+      {% if r.notes %}<div class="notes-text">{{ r.notes }}</div>{% endif %}
+      <div class="meta">
+        <span class="src src-{{ r.source }}">{{ r.source }}</span><span class="act act-{{ r.action }}">{{ r.action }}</span>
+        <span class="chip">{{ r.category }}</span>
+        {% if r.engagement %}<a href="{{ url_for('engagements.detail', eng_id=r.engagement_id) }}">{{ r.engagement.name }}</a>{% endif %}
+        <span title="{{ r.created_at | when }}">{{ r.created_at | ago }}</span>
+      </div>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-sm btn-ghost" data-copy="{{ r.dork }}" data-record="vault" data-category="{{ r.category }}" data-eng="{{ r.engagement_id or '' }}" title="Copy">{{ icon('copy') }}</button>
+      {{ go(r.dork, 'vault', r.category, label='', cls='btn btn-sm btn-ghost') }}
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('vault.edit', qid=r.id) }}" title="Label, notes and engagement">{{ icon('edit') }}</a>
+      <form method="post" action="{{ url_for('vault.delete', qid=r.id) }}" data-confirm="Delete this query?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-ghost" type="submit" title="Delete">{{ icon('trash') }}</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% if page.pages > 1 %}<div class="card" style="padding:4px 20px 16px">{{ pager(page, 'vault.index') }}</div>{% endif %}
+{% else %}
+<div class="card empty-state"><div class="big">{{ icon('star' if tab == 'pinned' else 'clock') }}</div>
+  {% if q or source or engagement %}Nothing matches these filters.
+  {% elif tab == 'pinned' %}No pinned queries yet. Use <b>Pin</b> in the Studio, the Playbooks or the Assistant, or the star in the activity log.
+  {% else %}The activity log is empty. Every query you copy, open or pin is recorded here.{% endif %}</div>
+{% endif %}
+
+{% if tab == 'log' and counts.log > counts.pinned %}
+<form method="post" action="{{ url_for('vault.clear') }}" data-confirm="Remove every unpinned entry from the activity log? Pinned queries are kept." style="display:flex;justify-content:flex-end">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-danger btn-sm" type="submit">{{ icon('trash') }} Clear activity log</button>
+</form>
+{% endif %}
+{% endblock %}

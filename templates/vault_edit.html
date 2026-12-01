@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, hl, gate_pill %}
+{% block title %}Edit query{% endblock %}
+{% block heading %}Edit query{% endblock %}
+{% block subheading %}<a href="{{ url_for('vault.index') }}">Back to the Query Vault</a>. Saving pins the query.{% endblock %}
+{% block content %}
+<div class="grid-main">
+  <form class="card save-form" method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div>{{ form.label.label }}{{ form.label(maxlength=160) }}{% for e in form.label.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+    <div>{{ form.dork.label }}{{ form.dork(rows=3, class_="mono", maxlength=2000) }}{% for e in form.dork.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+    <div class="field-grid">
+      <div>{{ form.category.label }}{{ form.category() }}</div>
+      <div>{{ form.engagement_id.label }}{{ form.engagement_id() }}</div>
+    </div>
+    <div>{{ form.notes.label }}{{ form.notes(rows=4, maxlength=2000) }}</div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" type="submit">{{ icon('star') }} Save and pin</button>
+      <a class="btn btn-ghost" href="{{ url_for('vault.index') }}">Cancel</a>
+    </div>
+  </form>
+  <div class="card">
+    <div class="card-head"><h3>Syntax and gate check</h3></div>
+    <div class="query-box"><div class="query-text">{{ hl(row.dork) }}</div></div>
+    <div class="gate-line">{{ gate_pill(live_verdict(row.dork)) }}</div>
+    <div class="warn-list">
+      {% for i in check.issues %}<div class="warn">{{ icon('alert') }}<span>{{ i }}</span></div>
+      {% else %}<div class="warn okay">{{ icon('check') }}<span>No syntax problems found.</span></div>{% endfor %}
+    </div>
+    <div class="explain-list" style="margin-top:14px">
+      {% for t in check.tokens %}<div class="explain-item"><code class="tok tok-{{ t.kind }}">{{ t.text }}</code><span>{{ t.note }}</span></div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
