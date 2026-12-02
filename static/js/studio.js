@@ -284,15 +284,21 @@
 
   // ---------- dock: the run button follows you down the page ----------
   const dock = $("#dock");
+  let lensVisible = true;
+  function syncDock() {                       // shown only when the lens is off screen AND there is a dork to run
+    const show = !lensVisible && !!current.query;
+    dock.classList.toggle("show", show);
+    dock.setAttribute("aria-hidden", String(!show));
+  }
   function renderDock(r) {
     const q = $("#dock-q");
     if (r.query) renderTokens(q, r.tokens); else q.textContent = "";
+    syncDock();
   }
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entries) => {
-      const show = !entries[0].isIntersecting && !!current.query;
-      dock.classList.toggle("show", show);
-      dock.setAttribute("aria-hidden", String(!show));
+      lensVisible = entries[0].isIntersecting;
+      syncDock();
     }, { threshold: 0.05 }).observe($("#lens"));
   }
   $("#rail-run").addEventListener("click", (e) => {
