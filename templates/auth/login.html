@@ -24,7 +24,6 @@
         <button class="btn btn-primary btn-block" type="submit">Sign in</button>
       </form>
       <p class="muted small" style="margin-top:20px">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-      {% if public_server %}<div class="warn" style="margin-top:14px">{{ icon('info') }}<span>Free public server: it sleeps after 15 minutes without visitors, and visitor accounts are wiped when it does. Create a new account each visit.</span></div>{% endif %}
     </div>
   </main>
 </div>
