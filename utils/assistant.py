@@ -130,9 +130,10 @@ KNOWLEDGE = [
      "pages behind a login or VPN\n- add noindex to private pages and remove indexed ones with Google's removal tool. "
      "robots.txt alone is not security.", "learn", "protect website from google dorking"),
     (("live gate", "livegate", "why blocked", "blocked"),
-     "The Live Gate is DorkLab's safety lock. Searches about any topic open freely. A search aimed at a website (site:) "
-     "opens only for example.com or a domain in a signed engagement, and an open-web search that hunts for leaks "
-     "(open folders, passwords, .env files, admin logins) is blocked.", None, None),
+     "The Live Gate is DorkLab's safety lock. Ordinary searches for information open freely, on any website. A search "
+     "that hunts for leaks (open folders, passwords, .env files, admin logins, database dumps) opens only on example.com "
+     "or on a domain in a signed engagement, and a domain you put in an engagement stays locked until it is signed.",
+     None, None),
     (("osint", "open source intelligence"),
      "OSINT (open-source intelligence) means collecting information from public sources: search engines, websites, "
      "social media and public records. Google dorking is one of its most common techniques.", "learn", "osint"),

@@ -42,11 +42,12 @@ def test_live_gate_route(client, login):
     user = login()
     ok = client.post("/go", data={"dork": "site:example.com filetype:pdf", "engine": "google"})
     assert ok.status_code == 303 and ok.headers["Location"].startswith("https://www.google.com/search?q=")
-    assert client.post("/go", data={"dork": "site:target.test"}).status_code == 403
+    assert client.post("/go", data={"dork": "site:target.test filetype:sql"}).status_code == 403   # leak hunt, no permission
     assert client.post("/go", data={"dork": "filetype:env"}).status_code == 403
+    assert client.post("/go", data={"dork": "site:target.test annual report"}).status_code == 303  # information: allowed
     make_engagement(user, "target.test", signed=False)
-    assert client.post("/go", data={"dork": "site:target.test"}).status_code == 403
-    assert Query.query.filter_by(action="open").count() == 1          # only the allowed search was logged
+    assert client.post("/go", data={"dork": "site:target.test annual report"}).status_code == 403  # declared target, unsigned
+    assert Query.query.filter_by(action="open").count() == 2          # only the allowed searches were logged
     assert client.post("/go", data={"dork": "intitle:\"dorking panel\""}).status_code == 303   # research is allowed
     yt = client.post("/go", data={"dork": "elden ring guide", "engine": "youtube"})
     assert yt.status_code == 303 and yt.headers["Location"].startswith("https://www.youtube.com/results?search_query=")

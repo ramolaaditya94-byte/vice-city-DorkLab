@@ -120,7 +120,8 @@ def test_studio_preview_includes_gate(client, login):
     login()
     r = client.post("/studio/api/preview", json={"site": "example.com", "filetype": "pdf"}).get_json()
     assert r["query"] == "site:example.com filetype:pdf" and r["gate"]["ok"]
-    assert not client.post("/studio/api/preview", json={"site": "someone.test"}).get_json()["gate"]["ok"]
+    assert client.post("/studio/api/preview", json={"site": "someone.test"}).get_json()["gate"]["level"] == "research"
+    assert not client.post("/studio/api/preview", json={"site": "someone.test", "filetype": "sql"}).get_json()["gate"]["ok"]
 
 
 def test_assistant_explains_pasted_dork(client, login):

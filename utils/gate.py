@@ -2,8 +2,10 @@
 
 The project brief asks for a signed scope or authorisation note before any live testing. DorkLab enforces it:
 
-* A query that targets sites (site:) opens only when every site is a practice domain (example.com) or belongs to an
-  engagement whose authorisation note is signed, that is still active and inside its testing window.
+* An ordinary search for information may target any website.
+* A search that hunts for exposed data opens only on practice domains (example.com) or on domains of an engagement
+  whose authorisation note is signed, that is still active and inside its testing window.
+* A domain that is in an engagement is a declared target and always follows that engagement's permission.
 * A query without site: is an open-web search. It is allowed for research (books, games, tutorials, news), but it is
   blocked when it hunts for exposures on other people's sites: sensitive file types, open folders, login and admin
   pages, passwords, keys or error dumps. Those need a site: from the rules above.
@@ -109,13 +111,19 @@ def exposure_signature(dork: str) -> str:
 
 
 def check(dork: str, engagements) -> dict:
-    """Return {ok, level, title, detail, engagement_id}. level: practice | authorised | blocked | unscoped | empty."""
+    """Return {ok, level, title, detail, engagement_id}. level: practice | authorised | research | blocked | unscoped | empty.
+
+    Ordinary searches for information may target any website. What needs permission is hunting for exposed data
+    (sensitive file types, open folders, login pages, passwords, keys, error dumps): that opens only on practice domains
+    or on domains of a signed, active engagement. A domain you have put in an engagement is a declared target, so it
+    always follows that engagement's permission, whatever the search looks for.
+    """
     dork = (dork or "").strip()
     if not dork:
         return {"ok": False, "level": "empty", "title": "Nothing to search", "detail": "", "engagement_id": None}
+    hit = exposure_signature(dork)
     sites = sites_in(dork)
     if not sites:
-        hit = exposure_signature(dork)
         if hit:
             return {"ok": False, "level": "unscoped", "title": "Blocked: open-web exposure search",
                     "detail": f"'{hit}' looks for exposed data on other people's websites. Add site: with example.com "
@@ -123,40 +131,39 @@ def check(dork: str, engagements) -> dict:
         return {"ok": True, "level": "research", "title": "Open web: research search",
                 "detail": "No target site and no exposure patterns, so this is an ordinary search for information.",
                 "engagement_id": None}
-    cleared = None
-    research = [x for x in sites if is_research_site(x)]
-    if research:
-        hit = exposure_signature(dork)
-        if hit:
-            return {"ok": False, "level": "blocked", "title": f"Blocked: exposure search on {research[0]}",
-                    "detail": f"'{hit}' hunts for exposed data. Public platforms may be searched for information only.",
-                    "engagement_id": None}
+    cleared, public = None, []
     for site in sites:
-        if is_research_site(site):
-            continue
         owners = [e for e in engagements if any(matches(site, root) for root in e.domains)]
         owner = next((e for e in owners if e.is_live), owners[0] if owners else None)   # prefer a cleared one
         if is_practice(site):          # always allowed; filed under a live engagement if one covers it
             if owner is not None and owner.is_live:
                 cleared = owner
             continue
-        if owner is None:
-            return {"ok": False, "level": "blocked", "title": f"Blocked: {site} is not in any engagement",
-                    "detail": f"{site} is not a public research platform, so it counts as a target. Sign an engagement "
-                              "for it first, or remove site: to run an ordinary open-web search.",
+        if owner is not None:          # a declared target follows its engagement's permission
+            if not owner.is_live:
+                return {"ok": False, "level": "blocked", "title": f"Blocked: {owner.gate_reason.lower()}",
+                        "detail": f"{site} belongs to the engagement '{owner.name}'. Fix this on the engagement page.",
+                        "engagement_id": owner.id}
+            cleared = owner
+            continue
+        public.append(site)            # any other website: fine for information, not for exposure hunting
+    if public and hit:
+        site = public[0]
+        if is_research_site(site):
+            return {"ok": False, "level": "blocked", "title": f"Blocked: exposure search on {site}",
+                    "detail": f"'{hit}' hunts for exposed data. Public platforms may be searched for information only.",
                     "engagement_id": None}
-        if not owner.is_live:
-            return {"ok": False, "level": "blocked", "title": f"Blocked: {owner.gate_reason.lower()}",
-                    "detail": f"{site} belongs to the engagement '{owner.name}'. Fix this on the engagement page.",
-                    "engagement_id": owner.id}
-        cleared = owner
+        return {"ok": False, "level": "blocked", "title": f"Blocked: exposure search on {site}",
+                "detail": f"'{hit}' hunts for exposed data. Ordinary searches on {site} are fine; this one needs a "
+                          "signed engagement for that domain, or practise on example.com.", "engagement_id": None}
     if cleared:
         return {"ok": True, "level": "authorised", "title": f"Authorised: {cleared.name}",
                 "detail": f"Signed by {cleared.authorised_by} on {cleared.signed_on:%d %b %Y}.",
                 "engagement_id": cleared.id}
-    if research and all(is_research_site(x) for x in sites):
-        return {"ok": True, "level": "research", "title": f"Research: {research[0]}",
-                "detail": "A public platform searched for information, not a target being assessed.", "engagement_id": None}
+    if public:
+        return {"ok": True, "level": "research", "title": f"Research: {public[0]}",
+                "detail": "An ordinary search for information on a public website. Searching it for exposed data "
+                          "would need a signed engagement.", "engagement_id": None}
     return {"ok": True, "level": "practice", "title": "Practice domain",
             "detail": "example.com is reserved for learning, so live search is always allowed.", "engagement_id": None}
 

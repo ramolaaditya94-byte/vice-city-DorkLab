@@ -54,14 +54,14 @@ Built with Python, Flask and SQLite. Runs on a laptop (offline after the first s
 The brief requires a signed scope or authorisation note before live testing. Every Open button posts to `/go`, which:
 
 1. finds every `site:` in the query (excluded `-site:` values are not targets);
-2. allows practice domains (`example.com`, `.org`, `.net`) and domains of an engagement that is **signed, active and
-   inside its testing window**;
-3. treats `site:` on about 100 public research platforms (GitHub, GitLab, Stack Overflow, OWASP, arXiv, IMDb, Goodreads,
-   Reddit, Twitch, Steam and others in `utils/gate.py`) as research: allowed, unless the query hunts for exposures there;
-4. allows a query with no `site:` as ordinary research, but blocks exposure hunting across other people's sites
-   (sensitive file types, open folders, login and admin pages, passwords, keys, error dumps);
-5. blocks any other website until it is in a signed engagement;
-6. logs the search and redirects, or shows a "Blocked by the Live Gate" page (HTTP 403).
+2. allows an **ordinary search for information on any website**, with or without `site:` (for example
+   `site:nasa.gov filetype:pdf "mars rover"`);
+3. blocks **exposure hunting** (sensitive file types, open folders, login and admin pages, passwords, keys, error dumps)
+   unless every site is a practice domain (`example.com`, `.org`, `.net`) or belongs to an engagement that is
+   **signed, active and inside its testing window**;
+4. treats a domain you have put in an engagement as a declared target: it opens only while that engagement is signed
+   and active, whatever the search looks for;
+5. logs the search and redirects, or shows a "Blocked by the Live Gate" page (HTTP 403).
 
 YouTube searches only search videos, so they always pass. Copying is always allowed.
 

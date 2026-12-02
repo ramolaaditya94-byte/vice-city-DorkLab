@@ -62,7 +62,8 @@ def test_gate_practice_domain_always_allowed():
 
 def test_gate_blocks_without_site_or_engagement():
     assert gate.check("filetype:env", [])["level"] == "unscoped"
-    assert not gate.check("site:acme.test", [])["ok"]
+    assert gate.check("site:acme.test", [])["level"] == "research"                     # information: any website
+    assert not gate.check('site:acme.test intitle:"index of"', [])["ok"]               # exposure hunting: needs permission
     assert not gate.check("", [])["ok"]
 
 
@@ -84,14 +85,17 @@ def test_gate_research_platforms():
     assert gate.check('site:imdb.com intitle:"interstellar"', [])["level"] == "research"
     assert gate.check('site:github.com "google dorking" (panel OR tool)', [])["ok"]
     assert not gate.check("site:github.com intext:password filetype:env", [])["ok"]       # secrets hunt is still blocked
-    assert not gate.check('site:randomcorp.test "x"', [])["ok"]
+    assert gate.check('site:randomcorp.test "x"', [])["ok"]
+    assert gate.check('site:nasa.gov filetype:pdf "mars rover"', [])["level"] == "research"
+    assert not gate.check("site:randomcorp.test filetype:sql", [])["ok"]
 
 
 def test_gate_requires_signature_status_and_window():
     assert gate.check("site:acme.test", [eng("acme.test")])["level"] == "authorised"
     assert gate.check("site:www.acme.test", [eng("acme.test")])["ok"]               # subdomain
-    assert not gate.check("site:notacme.test", [eng("acme.test")])["ok"]             # look-alike
-    assert not gate.check("site:acme.test.evil.net", [eng("acme.test")])["ok"]
+    assert not gate.check("site:notacme.test filetype:env", [eng("acme.test")])["ok"]  # look-alike gets no permission
+    assert not gate.check("site:acme.test.evil.net filetype:sql", [eng("acme.test")])["ok"]
+    assert gate.check("site:acme.test filetype:sql", [eng("acme.test")])["level"] == "authorised"
     assert "not signed" in gate.check("site:acme.test", [eng("acme.test", signed=False)])["title"]
     assert "closed" in gate.check("site:acme.test", [eng("acme.test", status="Closed")])["title"]
     past = eng("acme.test", ends=date.today() - timedelta(days=1))
@@ -100,7 +104,8 @@ def test_gate_requires_signature_status_and_window():
 
 def test_gate_checks_every_site_in_or_query():
     e = eng("acme.test")
-    assert not gate.check("site:acme.test OR site:other.test", [e])["ok"]
+    assert not gate.check("(site:acme.test OR site:other.test) filetype:env", [e])["ok"]   # other.test is not covered
+    assert not gate.check("site:acme.test OR site:locked.test", [e, eng("locked.test", signed=False)])["ok"]
     assert gate.check("site:acme.test -site:other.test", [e])["ok"]     # excluded sites are not targets
 
 

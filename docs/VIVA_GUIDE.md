@@ -82,8 +82,9 @@ in as `demo` / `DorkLab@2026`. Keep the black window minimised, never closed.
 
 **Q: What is the Live Gate and why did you build it?**
 The brief says live testing needs a signed scope or authorisation note. The gate makes that a rule the software
-enforces. Every Open button posts to `/go`; the server checks every `site:` in the query against my engagements and
-only redirects to Google if each one is practice or signed, active and in its date window. Otherwise it returns 403.
+enforces. Every Open button posts to `/go`. An ordinary search for information may go to any website. A search that
+hunts for exposed data (sensitive file types, open folders, login pages, passwords) only redirects to Google if every
+`site:` is practice or belongs to a signed, active engagement in its date window. Otherwise the server returns 403.
 
 **Q: Can't the user just copy the query and paste it into Google?**
 Yes, copying is allowed for study and reports. The gate is a safety rail and an audit trail, not DRM: every live search
@@ -159,10 +160,8 @@ is rebuilt by my own `build_query()`. If Gemini fails, a built-in engine answers
 Open still goes through the Live Gate.
 
 **Q: Why can the AI open `site:imdb.com intitle:interstellar` without an engagement?**
-IMDb is one of about 100 public research platforms in `utils/gate.py`, so site: there only narrows a normal search; it
-is not an assessment of IMDb. The same applies to a search with no site: and no exposure patterns. The Live Gate allows research but blocks open-web
-searches that hunt for leaks (open folders, sensitive file types, passwords, admin pages); those need example.com or a
-signed engagement.
+Because it is an ordinary search for information. Any website may be searched for information; only searches that hunt
+for leaks (open folders, sensitive file types, passwords, admin pages) need example.com or a signed engagement.
 
 **Q: Why does the public site lose accounts?**
 Render's free plan has temporary storage that is wiped whenever the server sleeps. For a permanent site I would attach
