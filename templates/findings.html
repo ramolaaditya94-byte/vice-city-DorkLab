@@ -41,7 +41,7 @@
       <tbody>
       {% for f in page.items %}
       <tr>
-        <td><a href="{{ url_for('findings.edit', finding_id=f.id, back='list') }}"><b>{{ f.title }}</b></a>{% if f.url %}<div class="mono small faint break">{{ f.url }}</div>{% endif %}</td>
+        <td><a href="{{ url_for('findings.edit', finding_id=f.id, back='list') }}"><b>{{ f.title }}</b></a>{% if is_sample(f) %} <span class="sample-tag">Sample</span>{% endif %}{% if f.url %}<div class="mono small faint break">{{ f.url }}</div>{% endif %}</td>
         <td>{{ sev(f.severity) }}</td>
         <td><select class="status-select st-{{ f.status | replace(' ', '-') }}" data-status-url="{{ url_for('findings.set_status', finding_id=f.id) }}" aria-label="Status">
           {% for s in statuses %}<option {{ 'selected' if s == f.status }}>{{ s }}</option>{% endfor %}</select></td>

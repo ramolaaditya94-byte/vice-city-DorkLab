@@ -29,11 +29,11 @@ Built with Python, Flask and SQLite. Runs on a laptop (offline after the first s
 
 | Module | What it does |
 |---|---|
-| **Mission Control** | Live engagements, open findings by severity, 7-day query activity, most used operators, recent queries and findings |
-| **Query Studio** | The **Query Lens** shows the dork live and colour-coded, with the Live Gate verdict and every way to run it. Below it: **1 Choose** a target and a category starter, **2 Build** with chip fields, **3 Review** syntax and a part-by-part explanation, then **4 Run**. **Write it yourself** lets you type any dork with the same live checks, and loads it back into the fields when it fits. **Dork or normal search?** shows the same idea as plain words next to what the dork adds, so you can open both and compare |
+| **Mission Control** | Live engagements, open findings by severity, recent queries and findings. Records that came with the demo account carry a **Sample** label |
+| **Query Studio** | The **Query Lens** shows the dork live and colour-coded, with the Live Gate verdict and every way to run it. Below it: **1 Choose** a target and a category starter, **2 Build** with chip fields, **3 Review** syntax and a part-by-part explanation, then **4 Run**. **Test on sample documents** runs the dork offline against 19 fictional files, so you can change one rule and watch the matches change. **Write it yourself** lets you type any dork with the same live checks, and loads it back into the fields when it fits. **Dork or normal search?** shows the same idea as plain words next to what the dork adds, so you can open both and compare |
 | **Playbooks** | 24 templates, sorted Critical to Info. 18 exposure checks on example.com say how to fix what they find; 6 OSINT Research searches say what you learn. **Use in Studio** loads any of them |
 | **Academy** | Every operator with a working example, four dork-versus-normal-search pairs, what each category teaches, and the rules for responsible use |
-| **AI Assistant** *(Developer)* | A chat: greetings, 7 ready-made questions (two give example queries), pasted dorks explained, and any topic (book, film, streamer, game, article) turned into real operator dorks on the right platform, plus a YouTube search. **Apply to Studio** or **Open in Google** |
+| **AI Assistant** *(Developer)* | Listed under Query Studio. A chat: greetings, 7 ready-made questions (two give example queries), pasted dorks explained, and any topic (book, film, streamer, game, article) turned into real operator dorks on the right platform, plus a YouTube search. Each suggestion first shows how it read the request (Topic, Site, Format, Date), so 'solar eclipses in PDF published after 2022' becomes `filetype:pdf "solar eclipse" after:2023-01-01`. **Apply to Studio** or **Open in Google** |
 | **AI Quick Query** *(Developer)* | The same brain in a closed drawer at the bottom of the Studio, so it stays out of the way unless you open it |
 | **Engagements** | Scope (up to 10 domains), owner, testing window and the **authorisation note** that must be signed before live testing |
 | **Recon Pack** | The 18 exposure playbooks re-aimed at one engagement domain, most severe first |
@@ -64,6 +64,27 @@ The brief requires a signed scope or authorisation note before live testing. Eve
 6. logs the search and redirects, or shows a "Blocked by the Live Gate" page (HTTP 403).
 
 YouTube searches only search videos, so they always pass. Copying is always allowed.
+
+### Test on sample documents
+
+A button in the Query Lens runs your dork, offline, against 19 invented documents from "Northfield College"
+(`northfield.example.org`, `library.northfield.example.org`, `riverside.example.org`) and a few practice files on
+`example.com`. They have similar titles, different file types (PDF, web page, Word, Excel, ENV) and different years
+(2021 to 2025), so every operator visibly changes the answer. Each file shows **Match** or **Excluded** with the reason,
+for example "Published 30 Jul 2021, before 1 Jan 2023" or "Web page, not PDF". It works when Google shows a captcha and
+when no AI is available. Code: `utils/simulator.py`; route: `POST /studio/api/simulate`.
+
+| Understood by the test | Meaning in the test |
+|---|---|
+| `site:` | the file's host is that domain or one of its subdomains |
+| `filetype:` / `ext:` | the file type is exactly that extension |
+| `intitle:` / `inurl:` / `intext:` | the word or phrase is in the title / address / body text |
+| `"exact phrase"`, plain words | found as whole words in the title, body or address; `*` inside a phrase stands for one word |
+| `-word`, `-"phrase"`, `-site:`, `-filetype:`, `-intitle:`, `-inurl:`, `-intext:` | the file is dropped when that part matches |
+| `OR`, `( )` | any one alternative is enough |
+| `after:` / `before:` | published on or after / before the date (a year alone means 1 January) |
+| `a..b`, `$a..$b` | a number (or a $ amount) in the title or text falls in the range |
+| `allintitle:`, `allinurl:`, `allintext:`, `cache:`, `related:`, unknown operators | not simulated; listed under the results as "Not tested here" |
 
 ## Quick start (Windows)
 
@@ -98,7 +119,7 @@ Optional AI: copy `.env.example` to `.env`, set `AI_API_KEY=your-gemini-key`, re
 
 ## Put it online (free) on Render
 
-`render.yaml` describes the service (`vice-city-dorklab`, free plan, Waitress). Upload the project to a GitHub repository,
+`render.yaml` describes the service (free plan, Waitress). Upload the project to a GitHub repository,
 then in Render choose **New > Blueprint** and pick the repository. Render asks for:
 
 * `DEV_ACCESS_CODE`: your secret developer code;
@@ -123,7 +144,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-60 tests: multi-value query building, dork parsing, the normal-search comparison, the Academy, Use in Studio, in-app results through the gate (mocked), query building, the syntax checker, every Live Gate rule (practice, signed, closed, expired, look-alike domains,
+66 tests: the sample-document test, the AI's reading of formats and dates, sample-data labels, the owner staying signed in after a restart, multi-value query building, dork parsing, the normal-search comparison, the Academy, Use in Studio, in-app results through the gate (mocked), query building, the syntax checker, every Live Gate rule (practice, signed, closed, expired, look-alike domains,
 OR queries), the `/go` route, engagements, findings, the Recon Pack, the vault, reports, IDOR on every record type,
 CSV injection, security headers, open redirects, password changes, User and Developer modes, AI Quick Query (and its
 fallback when Gemini fails), the AI chat (greetings, knowledge, examples, piracy refusal), the open-web research rule,
@@ -149,7 +170,7 @@ dorklab/
   utils/exporters.py   PDF engagement report and CSV exports
   utils/cse.py         optional Programmable Search API client
   utils/playbooks_data.py   the 24 playbooks
-  templates/ static/   Jinja2 pages, the Vice City design system (bundled Unbounded, Manrope and JetBrains Mono fonts), JavaScript, icons
+  templates/ static/   Jinja2 pages, the night-console design system (bundled Unbounded, Manrope and JetBrains Mono fonts), JavaScript, icons
   tests/               pytest suite
   docs/                template library, responsible use, viva guide
 ```

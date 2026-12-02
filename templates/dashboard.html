@@ -7,7 +7,7 @@
 <div class="welcome">
   <div>
     <h2>Welcome{{ ' back' if engagements }}, {{ current_user.display_name.split(' ')[0] }}</h2>
-    <p>{% if live %}{{ live }} engagement{{ '' if live == 1 else 's' }} cleared for live search. {{ open_count }} finding{{ '' if open_count == 1 else 's' }} still need{{ 's' if open_count == 1 }} attention.{% else %}No engagement is cleared for live search yet. Practise in the Query Studio with example.com, or create an engagement.{% endif %}</p>
+    <p>{% if engagements and is_sample(engagements[-1]) %}<span class="sample-tag">Sample</span> marks the demo data this account started with; everything else is yours. {% endif %}{% if live %}{{ live }} engagement{{ '' if live == 1 else 's' }} cleared for live search. {{ open_count }} finding{{ '' if open_count == 1 else 's' }} still need{{ 's' if open_count == 1 }} attention.{% else %}No engagement is cleared for live search yet. Practise in the Query Studio with example.com, or create an engagement.{% endif %}</p>
   </div>
   <div class="end">
     <a class="btn btn-primary" href="{{ url_for('engagements.new') }}">{{ icon('plus') }} New engagement</a>
@@ -46,7 +46,7 @@
       {% for e in engagements[:4] %}
       <a class="eng-row" href="{{ url_for('engagements.detail', eng_id=e.id) }}">
         <span class="dot {{ 'on' if e.is_live else 'off' }}"></span>
-        <span class="grow"><strong>{{ e.name }}</strong><small class="mono">{{ e.domains | join(', ') }}</small></span>
+        <span class="grow"><strong>{{ e.name }}</strong>{% if is_sample(e) %} <span class="sample-tag">Sample</span>{% endif %}<small class="mono">{{ e.domains | join(', ') }}</small></span>
         <span class="gate gate-{{ 'authorised' if e.is_live else 'blocked' }}">{{ e.gate_reason }}</span>
       </a>
       {% endfor %}
@@ -71,38 +71,6 @@
   </div>
 </div>
 
-<div class="grid-main eq">
-  <div class="card">
-    <div class="card-head"><h3>Query activity</h3><span class="sub">last 7 days</span></div>
-    {% set top = (activity | map(attribute='value') | max) or 1 %}
-    <div class="chart" role="img" aria-label="Queries per day for the last 7 days">
-      {% for d in activity %}
-      <div class="bar-col" title="{{ d.date }}: {{ d.value }}">
-        <span class="n">{{ d.value }}</span>
-        <div class="bar {{ 'zero' if not d.value }}" style="height: {{ (d.value / top * 100) | round(1) if d.value else 3 }}%"></div>
-        <span class="d">{{ d.label }}</span>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="card">
-    <div class="card-head"><h3>Most used operators</h3></div>
-    {% if top_ops %}
-    {% set most = top_ops[0][1] %}
-    <div class="hbars">
-      {% for op, n in top_ops %}
-      <div class="hbar">
-        <div class="top"><code>{{ op }}:</code><span class="muted">{{ n }}</span></div>
-        <div class="track"><div class="fill" style="width: {{ (n / most * 100) | round(1) }}%"></div></div>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="empty-state"><div class="big">{{ icon('filter') }}</div>Operators you use will appear here.</div>
-    {% endif %}
-  </div>
-</div>
-
 <div class="grid-main">
   <div class="card">
     <div class="card-head"><h3>Recent queries</h3><div class="end"><a class="btn btn-sm btn-ghost" href="{{ url_for('vault.index', tab='log') }}">Activity log</a></div></div>
@@ -111,7 +79,7 @@
       {% for r in recent %}
       <div class="feed-item">
         <div><div class="q">{{ hl(r.dork) }}</div>
-          <div class="meta"><span class="src src-{{ r.source }}">{{ r.source }}</span><span class="act act-{{ r.action }}">{{ r.action }}</span>{% if r.engagement %}<span>{{ r.engagement.name }}</span>{% endif %}<span title="{{ r.created_at | when }}">{{ r.created_at | ago }}</span></div></div>
+          <div class="meta"><span class="src src-{{ r.source }}">{{ r.source }}</span><span class="act act-{{ r.action }}">{{ r.action }}</span>{% if r.engagement %}<span>{{ r.engagement.name }}</span>{% endif %}<span title="{{ r.created_at | when }}">{{ r.created_at | ago }}</span>{% if is_sample(r) %}<span class="sample-tag">Sample</span>{% endif %}</div></div>
         <button class="btn btn-sm btn-ghost" data-copy="{{ r.dork }}" title="Copy">{{ icon('copy') }}</button>
       </div>
       {% endfor %}
@@ -126,7 +94,7 @@
     <div class="feed">
       {% for f in latest_findings %}
       <a class="feed-item link-row" href="{{ url_for('findings.edit', finding_id=f.id) }}">
-        <div><strong>{{ f.title }}</strong><div class="meta">{{ sev(f.severity) }}{{ status(f.status) }}<span>{{ f.engagement.name }}</span></div></div>
+        <div><strong>{{ f.title }}</strong>{% if is_sample(f) %} <span class="sample-tag">Sample</span>{% endif %}<div class="meta">{{ sev(f.severity) }}{{ status(f.status) }}<span>{{ f.engagement.name }}</span></div></div>
       </a>
       {% endfor %}
     </div>

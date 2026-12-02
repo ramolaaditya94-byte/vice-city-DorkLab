@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4F46E5"/>
-      <stop offset=".55" stop-color="#8B3DF2"/>
-      <stop offset="1" stop-color="#E040C8"/>
+    <linearGradient id="g" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#5B5FEF"/>
+      <stop offset=".34" stop-color="#A855F7"/>
+      <stop offset=".68" stop-color="#EC4899"/>
+      <stop offset="1" stop-color="#FB8B4B"/>
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#g)"/>

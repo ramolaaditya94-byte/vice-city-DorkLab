@@ -2,7 +2,7 @@
 
 ## 1. On the day
 
-**Online (recommended):** five minutes before the viva, open <https://vice-city-dorklab.onrender.com> in Chrome so the
+**Online (recommended):** five minutes before the viva, open your Render address (for example <https://dorklab-panel.onrender.com>) in Chrome so the
 free server wakes up (about a minute). Sign in with your saved developer login. It already has sample engagements,
 findings and queries.
 
@@ -18,26 +18,23 @@ in as `demo` / `DorkLab@2026`. Keep the black window minimised, never closed.
 > website it needs a signed authorisation note, which my server-side Live Gate enforces. It is built with Python Flask
 > and SQLite, and it never scans or attacks anything itself."
 
-## 3. Demo flow (4 minutes)
+## 3. Demo flow (3 to 4 minutes)
 
 | Step | Click | Say |
 |---|---|---|
-| 1 | Sign-in page | "The hero types real dorks and colours them the same way the Studio does." |
-| 2 | **Mission Control** | "Two engagements are cleared, one is not. Open findings by severity, query activity and the operators I use most." |
-| 3 | **Query Studio** | "The top panel is the Query Lens: the live dork, the Live Gate verdict and every way to run it. The rail shows the four steps of the brief's workflow and the state of each." |
-| 4 | Step 1 > **OSINT Research** > **Awesome OSINT lists** > **Open in Google** | "A starter fills the fields. Google opens real GitHub lists." |
-| 5 | **Dork or normal search?** > **Open** | "Here is the same idea as plain words. The normal search mixes blogs and videos; the dork returns only repositories named awesome-osint. That is what only a dork can do." |
-| 6 | Step 2: add `gitlab.com` to Sites, add two title words, switch **Any** | "Several values become an OR group in brackets. Any or All decides how title words combine. Every value is cleaned and quoted on the server." |
-| 7 | Point at step 3 | "Each part is explained, and the checker reports unbalanced quotes, retired operators, a lower-case or, bad dates, and inurl values with spaces." |
-| 8 | **Write it yourself**, type `intitle:"index of" filetype:sql` | "I can write any dork by hand. This one hunts for database dumps on anyone's site, so the gate locks it and the server would refuse it too." |
-| 9 | Step 1 > Target > `pending-client.test (locked)` | "This client has not signed, so its domain is locked." |
+| 1 | Sign-in page | "DorkLab builds a search with rules, explains it, and checks permission before it opens." |
+| 2 | **Mission Control** | "Two engagements are cleared, one is not. Records marked Sample came with the demo account." |
+| 3 | **Query Studio** | "The top panel is the live dork, the permission check and the run buttons. The line under it shows the brief's four steps." |
+| 4 | **Test on sample documents** | "This runs my dork offline on 19 invented college files. Student Handbook 2024 PDF matches. The 2021 one is excluded because of the date, the web page because it is not a PDF, the admissions guide because the phrase is missing." |
+| 5 | Clear **Published after** | "Remove one rule and the 2021 handbook comes straight back. Ask me for any search and you can predict the result yourself." |
+| 6 | Add `northfield.example.org` to **Sites** | "Now the other university's handbook drops out. Every operator changes the answer visibly." |
+| 7 | **Write it yourself**, type `site:example.com cache:old intitle:"index of backup or log` | "The checker finds three mistakes before anything is searched: an unclosed quote, a retired operator and a lower-case or." |
+| 8 | Type `intitle:"index of" filetype:sql` | "This hunts for database files on anyone's site. The badge says Checking permission, then Blocked, and the buttons lock." |
+| 9 | Step 1 > **Target** > `dorklab-demo.test`, then `pending-client.test (locked)` | "Signed client: allowed. Unsigned client: blocked. The server enforces it, not just the page." |
 | 10 | **Engagements** > **Client site (awaiting permission)** | "The authorisation note the brief asks for: who gave permission, the reference, the date and a declaration." |
-| 11 | **My portfolio site** > **Recon Pack** | "All 18 exposure playbooks aimed at my own domain, most severe first, each with Copy, Open and Log finding." |
-| 12 | **Findings**, then engagement > **PDF report** | "Severity, status, the fix, and a professional PDF report with the query log." |
-| 13 | **Academy** | "The educational notes: every operator with a working example, dork versus normal search, and responsible use." |
-| 14 | **Playbooks** > **Use in Studio** | "24 templates in 15 categories. Any of them loads into the Studio for review before running." |
-| 15 | Studio bottom > **AI Quick Query** > "Interstellar movie" > **Apply** | "Developer mode only, and closed at the bottom so it never gets in the way. It gives real dorks such as `site:imdb.com intitle:interstellar`, and Apply puts one into the lens." |
-| 16 | **AI Assistant** > "What is Google dorking?" | "The full chat: seven ready-made questions, two with example queries. It refuses piracy searches." |
+| 11 | **My portfolio site** > **Recon Pack**, then **PDF report** | "All 18 exposure playbooks aimed at my own domain, and a professional report for the owner." |
+| 12 | **Playbooks** > **Use in Studio** | "24 templates in 15 categories, each with how to fix it." |
+| 13 | **AI Assistant** (under Query Studio) > "solar eclipses in PDF published after 2022" | "It shows how it read my request, Topic, Format and Date, before I apply anything. It works offline too." |
 | 17 | **Query Vault**, moon icon, **Ctrl+K** | "Saved history and the activity log, dark and light themes, keyboard navigation." |
 
 ## 4. How it is built
@@ -52,14 +49,14 @@ in as `demo` / `DorkLab@2026`. Keep the black window minimised, never closed.
     removed. `parse_dork()` turns a written dork back into fields and says when it cannot. `explain()` tokenises any
     dork with a regular expression, labels each part and lists mistakes. `plain_words()` gives the normal-search version.
   * `utils/gate.py`: `check()` applies the Live Gate rules; `retarget()` builds the Recon Pack.
-* **Frontend:** Jinja2 templates, a hand-written CSS design system (Vice City night: indigo, magenta and a sunset
-  horizon, dark and light themes, fonts bundled so it works offline), plain JavaScript with `fetch()` to JSON endpoints.
+* **Frontend:** Jinja2 templates, a hand-written CSS design system (night console: plain dark surfaces with a sunset gradient used
+  only for accents, dark and light themes, fonts bundled so it works offline), plain JavaScript with `fetch()` to JSON endpoints.
   A strict Content Security Policy forbids inline scripts.
 * **AI:** `utils/assistant.py` asks Gemini for strict JSON (a reply, Google suggestions as Studio fields, YouTube
   suggestions). The JSON is never trusted as a query: every value is cleaned like form input and the dork is rebuilt by
   `build_query()`. Without a key, or on any error, a built-in engine answers.
 * **Hosting:** locally with `start.bat`, online on Render's free plan through `render.yaml` and Waitress.
-* **Exports:** ReportLab for the PDF report, the `csv` module for CSV. **Tests:** 60 pytest tests.
+* **Exports:** ReportLab for the PDF report, the `csv` module for CSV. **Tests:** 66 pytest tests.
 
 ## 5. Security features (where to point)
 
@@ -172,8 +169,18 @@ Render's free plan has temporary storage that is wiped whenever the server sleep
 a database such as PostgreSQL; SQLAlchemy only needs a new database URL. Sessions use random tokens, so an old cookie
 can never open a new account that reused the same id.
 
+**Q: How do I know your dorks really work?**
+Press **Test on sample documents**. It runs the dork on 19 invented files with different titles, types and years, and
+says why each one matches or not. Change one rule, for example remove the date, and you can predict which file comes
+back. It is offline, so it also works if Google shows a captcha.
+
+**Q: Why were you signed out once on the public site?**
+Two causes, both fixed: the free server restarts and wipes its database, so the owner account now gets the same
+session after every restart; and "strong" session protection signed people out when their IP address changed between
+clicks, so it is now "basic".
+
 **Q: How did you test it?**
-60 automated pytest tests on an in-memory database, including every Live Gate rule, IDOR on every record type, both modes,
+66 automated pytest tests on an in-memory database, including the sample-document test, every Live Gate rule, IDOR on every record type, both modes,
 the AI chat, the AI fallback, the dork parser and the in-app results route with a mocked API.
 Command: `python -m pytest`.
 
@@ -193,5 +200,6 @@ summary for the domain owner.
 | Query Studio fields | 14, plus 3 Any/All toggles |
 | Operators understood / retired flagged | 11 / 6 (plus quotes, OR, brackets, minus, ranges and *) |
 | Research platforms in the Live Gate | about 100 |
-| Automated tests | 60 |
+| Automated tests | 66 |
+| Sample documents in the offline test | 19 |
 | Modes | 2 (User, Developer) |

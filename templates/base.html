@@ -11,8 +11,8 @@
 <body>
 {% set nav = [
   ('Workspace', [('dashboard.index','Mission Control','grid'), ('studio.index','Query Studio','wand'),
-                 ('playbooks.index','Playbooks','book'), ('academy.index','Academy','info'),
-                 ('assistant.index','AI Assistant','spark')]),
+                 ('assistant.index','AI Assistant','spark'),
+                 ('playbooks.index','Playbooks','book'), ('academy.index','Academy','info')]),
   ('Investigate', [('engagements.index','Engagements','shield'), ('findings.index','Findings','alert'),
                    ('reports.index','Reports','download')]),
   ('Records', [('vault.index','Query Vault','star'), ('account.index','Account','gear')])
@@ -31,9 +31,9 @@
       <div class="nav-group">{{ group }}</div>
       {% for ep, label, ic in items %}
       {% if ep == 'assistant.index' and not is_dev %}
-      <a class="nav-link locked" href="{{ url_for('account.index') }}" title="Developer mode only">{{ icon(ic) }}<span>{{ label }}</span><span class="lock">Dev</span></a>
+      <a class="nav-link nav-sub locked" href="{{ url_for('account.index') }}" title="Developer mode only">{{ icon(ic) }}<span>{{ label }}</span><span class="lock">Dev</span></a>
       {% else %}
-      <a class="nav-link {{ 'active' if ep == active_ep }}"
+      <a class="nav-link {{ 'nav-sub' if ep == 'assistant.index' }} {{ 'active' if ep == active_ep }}"
          href="{{ url_for(ep) }}">{{ icon(ic) }}<span>{{ label }}</span></a>
       {% endif %}
       {% endfor %}

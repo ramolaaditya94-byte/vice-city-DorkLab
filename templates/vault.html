@@ -40,7 +40,7 @@
       </button>
     </form>
     <div style="min-width:0">
-      {% if r.label %}<h3>{{ r.label }}</h3>{% endif %}
+      {% if r.label %}<h3>{{ r.label }}{% if is_sample(r) %} <span class="sample-tag">Sample</span>{% endif %}</h3>{% endif %}
       <div class="q">{{ hl(r.dork) }}</div>
       {% if r.notes %}<div class="notes-text">{{ r.notes }}</div>{% endif %}
       <div class="meta">

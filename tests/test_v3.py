@@ -101,3 +101,85 @@ def test_results_api_runs_through_the_gate(app, client, login, monkeypatch):
     from models import Query
     row = Query.query.filter_by(action="run").one()
     assert row.dork == "site:github.com inurl:awesome-osint" and "1 results" in row.notes
+
+
+def test_owner_stays_signed_in_after_a_restart(app):
+    """Render's free plan wipes the database on restart; the owner's session token must come back the same."""
+    from database import db
+    from models import User
+    from seed import seed_owner
+    assert seed_owner("owner1", "OwnerPass123", "Owner One")
+    first = User.query.filter_by(username="owner1").one().session_token
+    db.session.delete(User.query.filter_by(username="owner1").one()); db.session.commit()     # the wipe
+    assert seed_owner("owner1", "OwnerPass123", "Owner One")
+    assert User.query.filter_by(username="owner1").one().session_token == first
+    assert seed_owner("owner2", "OtherPass123") and User.query.filter_by(username="owner2").one().session_token != first
+
+
+def _verdicts(query):
+    from utils.simulator import simulate
+    return {(r["title"], r["type"]): r for r in simulate(query)["rows"]}
+
+
+def test_sample_documents_follow_each_rule():
+    v = _verdicts('"student handbook" filetype:pdf after:2023-01-01')
+    assert v[("Student Handbook 2024", "pdf")]["match"]
+    assert not v[("Student Handbook 2021", "pdf")]["match"] and "before" in v[("Student Handbook 2021", "pdf")]["reason"]
+    assert not v[("Student Handbook 2024", "html")]["match"] and "not PDF" in v[("Student Handbook 2024", "html")]["reason"]
+    assert "Missing the phrase" in v[("Admissions Guide 2024", "pdf")]["reason"]
+    # remove the date rule and the 2021 handbook comes straight back
+    assert _verdicts('"student handbook" filetype:pdf')[("Student Handbook 2021", "pdf")]["match"]
+    # site: keeps one college (subdomains included) and drops the other
+    v = _verdicts('site:northfield.example.org "student handbook" filetype:pdf')
+    assert not v[("Riverside University Student Handbook 2024", "pdf")]["match"]
+    assert _verdicts("site:northfield.example.org rules")[("Library Rules", "pdf")]["match"]
+
+
+def test_sample_documents_or_exclusions_ranges_and_unsupported():
+    from utils.simulator import simulate
+    v = _verdicts('intitle:"exam timetable" (filetype:pdf OR filetype:docx) before:2024-01-01')
+    assert v[("Exam Timetable 2023", "docx")]["match"] and not v[("Exam Timetable 2025", "pdf")]["match"]
+    v = _verdicts("site:example.com (filetype:env OR filetype:xlsx) -confidential")
+    assert v[("config", "env")]["match"] and "excluded" in v[("Budget 2024", "xlsx")]["reason"]
+    assert _verdicts("hostel $400..$1000")[("Fee Structure 2025", "xlsx")]["match"]
+    assert not _verdicts("hostel $1000..$2000")[("Fee Structure 2025", "xlsx")]["match"]
+    r = simulate("inurl:handbook allintitle:backup cache:old")
+    assert r["ignored"] == ["allintitle:backup", "cache:old"] and r["matched"] == 4
+    assert simulate("")["matched"] == 0
+
+
+def test_simulate_api(client, login):
+    login()
+    r = client.post("/studio/api/simulate", json={"query": '"student handbook" filetype:pdf'}).get_json()
+    assert r["matched"] == 3 and r["total"] == 19 and r["rows"][0]["match"]
+    page = client.get("/studio/").data
+    assert b'id="btn-sample"' in page and b'id="sample-card"' in page and b"Browse templates" in page
+
+
+def test_ai_fallback_reads_format_and_dates(app):
+    from utils.assistant import chat, interpret
+    r = chat("solar eclipses in PDF published after 2022")
+    first = r["suggestions"][0]
+    assert first["query"] == 'filetype:pdf "solar eclipse" after:2023-01-01'
+    assert {x["label"]: x["value"] for x in first["reads"]} == {"Topic": "solar eclipse", "Format": "PDF", "Date": "2023 onward"}
+    assert r["engine"] == "Built-in mode" and r["engine_detail"]
+    assert interpret("papers between 2020 and 2023")["before"] == "2024-01-01"
+    assert interpret("handbooks before 2020")["before"] == "2020-01-01"
+    assert interpret("free pdf of a paid book")["format"] == ""          # piracy wording never becomes a filetype search
+    assert chat("budget spreadsheets in excel")["suggestions"][0]["query"] == 'filetype:xlsx "budget"'
+
+
+def test_demo_records_are_labelled_sample_and_new_ones_are_not(app, client):
+    from datetime import timedelta
+    from database import db
+    from models import Engagement, User
+    from seed import seed_owner
+    seed_owner("owner3", "OwnerPass123", "Owner Three")
+    client.post("/auth/login", data={"identity": "owner3", "password": "OwnerPass123"})
+    user = User.query.filter_by(username="owner3").one()
+    mine = Engagement(user_id=user.id, name="My new client", scope="newclient.test")
+    mine.created_at = user.created_at + timedelta(minutes=3)        # made later, by the person
+    db.session.add(mine); db.session.commit()
+    page = client.get("/engagements/").data.decode()
+    assert page.count("sample-tag") == 3 and "My new client" in page
+    assert "sample-tag" in client.get("/findings/").data.decode()

@@ -83,7 +83,8 @@ def test_gemini_failure_falls_back_and_shows_reason(monkeypatch):
     import utils.assistant as assistant
     monkeypatch.setattr(assistant, "call_gemini", lambda *a, **k: (None, "m: HTTP 401 UNAUTHENTICATED"))
     r = chat("interstellar movie", "example.com", api_key="bad-key", model="m")
-    assert r["engine"].startswith("built-in (Gemini failed: m: HTTP 401") and r["suggestions"]
+    assert r["engine"] == "Built-in mode" and r["suggestions"]
+    assert r["engine_detail"].startswith("Gemini was not used: m: HTTP 401")      # the technical reason stays available
 
 
 def test_gemini_success_and_model_fallback(monkeypatch):

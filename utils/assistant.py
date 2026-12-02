@@ -228,6 +228,140 @@ def _yt(kind: str, topic: str, text: str = "") -> dict:
     return _youtube(f"YouTube: {topic}", query)
 
 
+# ---------------------------------------------------------------- reading format and dates out of a request
+_FORMATS = [
+    (r"\b(?:in |as |a )?pdfs?(?:\s+(?:format|files?|documents?|versions?|copies))?\b", "pdf"),
+    (r"\b(?:in |as )?(?:ms\s+)?word\s+(?:docs?|documents?|files?|format)\b|\b(?:in |as )?docx?(?:\s+files?)?\b", "docx"),
+    (r"\b(?:in |as )?(?:excel|spreadsheets?|xlsx)(?:\s+(?:files?|sheets?|format))?\b", "xlsx"),
+    (r"\b(?:in |as )?csv(?:\s+files?)?\b", "csv"),
+    (r"\b(?:in |as )?(?:powerpoint|pptx?|slide\s*decks?|presentations?)(?:\s+(?:files?|format))?\b", "pptx"),
+]
+_NOT_PLURAL = {"series", "news", "physics", "mathematics", "maths", "analysis", "status", "bus", "gas", "class", "glass",
+               "chess", "business", "process", "access", "address", "access", "dress", "kiss", "boss", "loss", "less"}
+
+
+def _singular(word: str) -> str:
+    """Handbooks -> handbook, studies -> study, eclipses -> eclipse; leaves 'news' or 'class' alone."""
+    w = word.lower()
+    if w in _NOT_PLURAL or len(w) <= 3 or not w.endswith("s") or w.endswith(("ss", "us", "is", "ous")):
+        return word
+    if w.endswith("ies") and len(w) > 4:
+        return word[:-3] + "y"
+    if w.endswith(("sses", "xes", "ches", "shes", "zes")):
+        return word[:-2]
+    return word[:-1]
+
+
+def interpret(text: str) -> dict:
+    """Pull file format and dates out of a plain request, so 'solar eclipses in PDF published after 2022' becomes
+    topic 'solar eclipses', format pdf, after 2023-01-01, and the date words never land inside the search phrase."""
+    from datetime import date
+    year = date.today().year
+    low = " " + re.sub(r"\s+", " ", text.lower()) + " "
+    out = {"format": "", "after": "", "before": "", "date_label": ""}
+    if not re.search(r"\bfree\s+pdf|pdf\s+free|pdf\s+download", low):
+        found = [(m.start(), ext) for pattern, ext in _FORMATS for m in re.finditer(pattern, low)]
+        if found:
+            out["format"] = min(found)[1]                     # the first format named wins
+            for pattern, _ in _FORMATS:                       # every format word leaves the topic ("spreadsheets in excel")
+                low = re.sub(pattern, " ", low)
+
+    def take(pattern, fn):
+        nonlocal low
+        m = re.search(pattern, low)
+        if m and not out["after"] and not out["before"]:
+            fn(m)
+            low = low[:m.start()] + " " + low[m.end():]
+
+    def between(m):
+        a, b = sorted((int(m.group(1)), int(m.group(2))))
+        out.update(after=f"{a}-01-01", before=f"{b + 1}-01-01", date_label=f"{a} to {b}")
+
+    def after_year(m):
+        y = int(m.group(1)) + 1
+        out.update(after=f"{y}-01-01", date_label=f"{y} onward")
+
+    def since(m):
+        y = int(m.group(1))
+        out.update(after=f"{y}-01-01", date_label=f"{y} onward")
+
+    def before(m):
+        y = int(m.group(1))
+        out.update(before=f"{y}-01-01", date_label=f"before {y}")
+
+    def until(m):
+        y = int(m.group(1))
+        out.update(before=f"{y + 1}-01-01", date_label=f"up to {y}")
+
+    def only(m):
+        y = int(m.group(1))
+        out.update(after=f"{y}-01-01", before=f"{y + 1}-01-01", date_label=f"{y} only")
+
+    def last_n(m):
+        y = year - int(m.group(1))
+        out.update(after=f"{y}-01-01", date_label=f"{y} onward")
+
+    pub = r"(?:(?:published|released|written|made|dated|uploaded)\s+)?"
+    take(pub + r"(?:between|from)\s+(\d{4})\s+(?:and|to|till|until|-)\s+(\d{4})\b", between)
+    take(pub + r"after\s+(\d{4})\b", after_year)
+    take(pub + r"(?:since|from)\s+(\d{4})(?:\s+(?:onwards?|on|and later|or later|and after))?\b", since)
+    take(r"\b(\d{4})\s+(?:onwards?|and later|or later|and after|or newer|and newer)\b", since)
+    take(pub + r"before\s+(\d{4})\b", before)
+    take(pub + r"(?:until|till|up to|upto)\s+(\d{4})\b", until)
+    take(r"(?:published|released|written|dated)\s+(?:in\s+)?(\d{4})\b", only)
+    take(r"\b(?:in the )?(?:last|past)\s+(\d{1,2})\s+years?\b", last_n)
+    if not out["after"] and not out["before"] and re.search(r"\bthis year\b", low):
+        out.update(after=f"{year}-01-01", date_label=f"{year} onward")
+        low = low.replace("this year", " ")
+    if not out["after"] and not out["before"] and re.search(r"\blast year\b", low):
+        out.update(after=f"{year - 1}-01-01", before=f"{year}-01-01", date_label=f"{year - 1} only")
+        low = low.replace("last year", " ")
+    low = re.sub(r"\b(?:published|released|written|dated|format|documents?|files?|onwards?)\b", " ", low)
+    out["rest"] = re.sub(r"\s+", " ", low).strip()
+    return out
+
+
+def document_search(text: str, reads: dict) -> tuple[str, list]:
+    """A request with a format or a date: real filetype:/after:/before: dorks around the topic."""
+    topic, kind = _topic(reads["rest"])
+    if not topic:
+        return "Tell me the topic too, for example: 'student handbooks in PDF from 2023 onward'.", []
+    words = topic.split()
+    phrase = " ".join(words[:-1] + [_singular(words[-1])]) if len(words) <= 4 else ""
+    common = {"filetype": reads["format"], "after": reads["after"], "before": reads["before"]}
+    what = {"pdf": "PDF files", "docx": "Word documents", "xlsx": "Spreadsheets", "csv": "CSV files",
+            "pptx": "Presentations"}.get(reads["format"], "Pages")
+    suggestions = [
+        _google(f"{what}: {topic}", {**({"exact_phrase": phrase} if phrase else {"all_words": topic}), **common}),
+        _google(f"{what} with it in the title: {topic}", {"intitle": phrase or topic, **common}),
+    ]
+    if kind in ("paper", "article") or "research" in text.lower():
+        suggestions.append(_google(f"Research papers: {topic}", {"site": "arxiv.org", "exact_phrase": phrase or topic,
+                                                                 "after": reads["after"], "before": reads["before"]}))
+    suggestions.append(_youtube(f"YouTube: {topic}", f'intitle:"{phrase or topic}" explained'))
+    return (f"Here are {sum(s['engine'] == 'google' for s in suggestions)} Google dorks and a YouTube search for "
+            f"\u201c{topic}\u201d. Check how I read your request, then Apply one."), suggestions
+
+
+def describe(fields: dict) -> list[dict]:
+    """How a suggestion reads the request, shown before Apply: Topic, Site, Format, Date."""
+    out = []
+    topic = fields.get("exact_phrase") or fields.get("intitle") or fields.get("all_words") or fields.get("intext")
+    if topic:
+        out.append({"label": "Topic", "value": str(topic)})
+    if fields.get("site"):
+        out.append({"label": "Site", "value": str(fields["site"])})
+    if fields.get("filetype"):
+        out.append({"label": "Format", "value": str(fields["filetype"]).upper()})
+    a, b = str(fields.get("after") or ""), str(fields.get("before") or "")
+    if a or b:
+        ya = a[:4] if a.endswith("-01-01") else a
+        yb = str(int(b[:4]) - 1) if b.endswith("-01-01") and b[:4].isdigit() else b
+        out.append({"label": "Date", "value": f"{ya} to {yb}" if a and b else f"{ya} onward" if a else f"before {b[:4]}"
+                    if b.endswith("-01-01") else f"before {b}"})
+    return out
+
+
 def topic_search(text: str) -> tuple[str, list]:
     topic, kind = _topic(text)
     piracy = any(p in text.lower() for p in PIRACY)
@@ -345,7 +479,11 @@ def builtin_respond(message: str, default_site: str = "example.com") -> dict:
                                 _google("Quora answers", {"site": "quora.com", "all_words": words}),
                                 _youtube("YouTube", words + " explained")]}
 
-    reply, suggestions = topic_search(msg)
+    reads = interpret(msg)
+    if reads["format"] or reads["after"] or reads["before"]:
+        reply, suggestions = document_search(msg, reads)
+    else:
+        reply, suggestions = topic_search(msg)
     return {"reply": reply, "suggestions": suggestions}
 
 
@@ -397,14 +535,16 @@ def chat(message: str, default_site: str = "example.com", api_key: str = "", mod
         return {"error": "Type a message first."}
     default_site = clean_domain(default_site) or "example.com"
     result, reason = (gemini_respond(message, default_site, api_key, model, history) if api_key else (None, ""))
-    engine = f"Gemini ({model or 'gemini-2.5-flash'})"
+    engine, detail = f"Gemini ({model or 'gemini-2.5-flash'})", ""
     if result is None:
         result = builtin_respond(message, default_site)
-        engine = "built-in" + (f" (Gemini failed: {reason})" if reason else "")
+        engine, detail = "Built-in mode", (f"Gemini was not used: {reason}" if reason else
+                                           "No Gemini key is set, so the offline engine answered.")
     for s in result["suggestions"]:          # Google suggestions are rebuilt with the form's own cleaning
         if s["engine"] == "google":
             built = build_query(s["fields"])
             s["query"], s["warnings"] = built.query, built.warnings
+            s["reads"] = describe(s["fields"])
     result["suggestions"] = [s for s in result["suggestions"] if s.get("query")]
-    result["engine"] = engine
+    result["engine"], result["engine_detail"] = engine, detail
     return result

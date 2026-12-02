@@ -3,7 +3,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import login_required
 
 from routes.common import CATEGORIES, log_query, my_engagements
-from utils import cse, gate
+from utils import cse, gate, simulator
 from utils.dorks import FILETYPE_HINTS, OPERATOR_NOTES, build_query, explain, parse_dork, plain_words
 
 bp = Blueprint("studio", __name__, url_prefix="/studio")
@@ -47,6 +47,14 @@ def parse_api():
     """A written dork (from a playbook, the AI or the free editor) turned back into Studio fields."""
     dork = str((request.get_json(silent=True) or {}).get("query", ""))[:500]
     return jsonify(parse_dork(dork))
+
+
+@bp.route("/api/simulate", methods=["POST"])
+@login_required
+def simulate_api():
+    """Test on sample documents: run the dork against a fictional document set. Offline, so no Live Gate is needed."""
+    dork = str((request.get_json(silent=True) or {}).get("query", ""))[:500]
+    return jsonify(simulator.simulate(dork))
 
 
 @bp.route("/api/results", methods=["POST"])

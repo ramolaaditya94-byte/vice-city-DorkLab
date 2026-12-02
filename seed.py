@@ -3,9 +3,13 @@
     python seed.py          -> playbooks only (also done automatically at start-up)
     python seed.py --demo   -> playbooks + demo account 'demo'
 """
+import hashlib
+import hmac
 import random
 import sys
 from datetime import date, timedelta
+
+from flask import current_app
 
 from database import db
 from models import Engagement, Finding, Playbook, Query, User, now_local
@@ -39,7 +43,12 @@ def seed_owner(username: str, password: str, full_name: str = "") -> bool:
     username = (username or "").strip()
     if not username or len(password or "") < 8 or User.query.filter_by(username=username).first():
         return False
-    seed_account(username, password, (full_name or username).strip(), f"{username.lower()}@owner.dorklab")
+    user = seed_account(username, password, (full_name or username).strip(), f"{username.lower()}@owner.dorklab")
+    # The free server wipes its database on every restart. A session token derived from the server's secret key and
+    # the owner's credentials is the same after each rebuild, so the owner stays signed in through a restart.
+    key = str(current_app.config.get("SECRET_KEY") or "").encode()
+    user.session_token = hmac.new(key, f"owner:{username}:{password}".encode(), hashlib.sha256).hexdigest()[:48]
+    db.session.commit()
     return True
 
 

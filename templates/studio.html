@@ -2,7 +2,7 @@
 {% from "partials/macros.html" import icon %}
 {% block title %}Query Studio{% endblock %}
 {% block heading %}Query Studio{% endblock %}
-{% block subheading %}Choose a starting point, build the dork, review what each part does, then run it through the Live Gate.{% endblock %}
+{% block subheading %}Build a dork, see what each part does, test it on sample documents, then run it through the Live Gate.{% endblock %}
 {% block content %}
 {# ---------------- THE QUERY LENS: live query, gate verdict and every way to run it ---------------- #}
 <section class="lens" id="lens" aria-label="Your query">
@@ -38,9 +38,15 @@
       <input type="hidden" name="source" value="studio">
       <input type="hidden" name="category" id="go-category" value="Custom">
       <button class="btn btn-primary" type="submit" name="engine" value="google" disabled>{{ icon('external') }} Open in Google</button>
-      <button class="btn" type="submit" name="engine" value="bing" disabled>Bing</button>
-      <button class="btn" type="submit" name="engine" value="ddg" disabled>DuckDuckGo</button>
+      <details class="engine-menu">
+        <summary class="btn" aria-label="Other search engines">More engines</summary>
+        <div class="menu">
+          <button class="btn btn-sm" type="submit" name="engine" value="bing" disabled>Bing</button>
+          <button class="btn btn-sm" type="submit" name="engine" value="ddg" disabled>DuckDuckGo</button>
+        </div>
+      </details>
     </form>
+    <button class="btn" type="button" id="btn-sample" aria-expanded="false" aria-controls="sample-card">{{ icon('filter') }} Test on sample documents</button>
     {% if cse_enabled %}<button class="btn" type="button" id="btn-results" disabled>{{ icon('search') }} Run inside DorkLab</button>{% endif %}
     <button class="btn" id="btn-copy" type="button" disabled>{{ icon('copy') }} Copy</button>
     <button class="btn" id="btn-save" type="button" disabled>{{ icon('star') }} Pin</button>
@@ -59,12 +65,29 @@
   </form>
 </section>
 
+<section class="card sample-card" id="sample-card" hidden aria-live="polite">
+  <div class="card-head">
+    <h3>{{ icon('filter') }}Sample documents</h3>
+    <span class="sub" id="sample-summary">Fictional files from Northfield College</span>
+    <div class="end"><button type="button" class="btn btn-sm btn-ghost" id="sample-close">Close</button></div>
+  </div>
+  <p class="small muted" style="margin:-6px 0 14px">Every file below is invented, and nothing is sent anywhere. Change one rule in your dork and watch which files match.</p>
+  <div class="sample-list" id="sample-list"></div>
+  <div class="sample-foot">
+    <button type="button" class="btn btn-sm" id="sample-all" hidden>Show all files</button>
+    <details class="guide" style="margin:0;border:0;padding:0">
+      <summary>What the test understands</summary>
+      <p class="small muted" id="sample-supported" style="margin:8px 0 0"></p>
+    </details>
+  </div>
+</section>
+
 <div class="grid-main">
   <div class="col">
     {# ---------------- STEP 1: choose ---------------- #}
     <section class="card" id="step-choose">
       <div class="step-head"><span class="step-no">1</span><div><h3>Choose a starting point</h3>
-        <p>Pick a category for a ready-made starter, or build your own from scratch.</p></div></div>
+        <p>Pick a target, then edit the example, or open a ready-made template.</p></div></div>
       <div class="target-bar">
         <label for="f-target">{{ icon('shield') }} Target</label>
         <select id="f-target">
@@ -77,9 +100,10 @@
         </select>
         <a class="btn btn-sm" href="{{ url_for('engagements.new') }}">{{ icon('plus') }} Engagement</a>
       </div>
-      <p class="hint">Starters written for example.com are aimed at this target. Research starters keep their own public site.</p>
-
-      <div class="cat-rail" id="cat-rail" style="margin-top:16px">
+      <details class="templates" id="templates">
+        <summary>Browse templates <span class="faint">{{ starters | length }} in {{ categories | length - 1 }} categories</span></summary>
+      <p class="hint">Templates written for example.com are aimed at your target. Research templates keep their own public site.</p>
+      <div class="cat-rail" id="cat-rail" style="margin-top:12px">
         <button type="button" class="cat-pill on" data-cat="Custom">Build my own</button>
         {% for c in categories if c != 'Custom' %}
         <button type="button" class="cat-pill" data-cat="{{ c }}">{{ c }}</button>
@@ -87,7 +111,7 @@
       </div>
       <input type="hidden" id="f-category" value="Custom">
 
-      <p class="small muted" id="custom-hint" style="margin:14px 0 0">Fill the fields in step 2, or switch the lens to <b>Write it yourself</b>. These research starters show what a dork can do that a normal search cannot:</p>
+      <p class="small muted" id="custom-hint" style="margin:12px 0 0">Research templates that show what a dork can do and a normal search cannot:</p>
       <div class="starter-list" id="starters">
         {% for p in starters %}
         <button type="button" class="starter" data-cat="{{ p.category }}" data-dork="{{ p.dork }}" data-title="{{ p.title }}"
@@ -97,12 +121,13 @@
         </button>
         {% endfor %}
       </div>
+      </details>
     </section>
 
     {# ---------------- STEP 2: build ---------------- #}
     <form class="card" id="builder-form" autocomplete="off" novalidate>
       <div class="step-head" id="step-build"><span class="step-no">2</span><div><h3>Build the dork</h3>
-        <p>Every field is optional. Press Enter or a comma to add a value; several values in one field are joined with OR.</p></div>
+        <p>Every field is optional. Press Enter to add a value; several values in one box are joined with OR.</p></div>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-reset" style="margin-left:auto">Clear all</button></div>
       <div class="raw-note" id="raw-note" hidden>
         {{ icon('info') }}<span>The lens is in <b>Write it yourself</b> mode, so these fields are paused.</span>
@@ -121,52 +146,10 @@
       {%- endmacro %}
 
       <div class="field-section">
-        <h4>Where to look</h4>
+        <h4>Where and when</h4>
         <div class="field-grid">
           {{ chipfield('site', 'Sites', 'site:', 'example.com', 'Several sites become (site:a OR site:b).') }}
-          {{ chipfield('exclude_site', 'Skip these sites', '-site:', 'gist.github.com') }}
           {{ chipfield('filetype', 'File types', 'filetype:', 'pdf, docx, xlsx', '', false, 'filetypes') }}
-          {{ chipfield('exclude_filetype', 'Skip these file types', '-filetype:', 'html', '', false, 'filetypes') }}
-        </div>
-        <datalist id="filetypes">{% for ext, what in filetypes.items() %}<option value="{{ ext }}">{{ what }}</option>{% endfor %}</datalist>
-      </div>
-
-      <div class="field-section">
-        <h4>Which part of the page</h4>
-        <div class="field-grid">
-          {{ chipfield('intitle', 'Words in the title', 'intitle:', 'cheat sheet', 'All: every value must match. Any: one is enough.', true) }}
-          {{ chipfield('inurl', 'Text in the address', 'inurl:', 'awesome-osint', 'Addresses have no spaces, so use hyphens: awesome-osint.', true) }}
-          {{ chipfield('intext', 'Words in the page body', 'intext:', 'field guide', '', true) }}
-          {{ chipfield('exact_phrase', 'Exact phrases', '"…"', 'google dorking', 'Each phrase is matched word for word, in order.') }}
-        </div>
-      </div>
-
-      <div class="field-section">
-        <h4>Keywords</h4>
-        <div class="field-grid">
-          <div>
-            <label for="f-all">All of these words</label>
-            <input type="text" id="f-all" name="all_words" placeholder="osint tool" maxlength="190">
-          </div>
-          <div>
-            <label for="f-any">Any of these words <span class="op-tag">OR</span></label>
-            <input type="text" id="f-any" name="any_words" placeholder="guide, tutorial, handbook" maxlength="190">
-          </div>
-          <div class="full">
-            <label for="f-exclude">Leave out these words <span class="op-tag">-word</span></label>
-            <input type="text" id="f-exclude" name="exclude_words" placeholder="meme, spoiler" maxlength="190">
-            <div class="hint">Plain words only. Operators typed here are removed.</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="field-section">
-        <h4>Numbers and dates</h4>
-        <div class="field-grid">
-          <div class="full">
-            <label for="f-range">Number range <span class="op-tag">a..b</span></label>
-            <input type="text" id="f-range" name="numrange" placeholder="2020..2026 or $50..$100" maxlength="40">
-          </div>
           <div>
             <label for="f-after">Published after <span class="op-tag">after:</span></label>
             <input type="date" id="f-after" name="after">
@@ -176,7 +159,42 @@
             <input type="date" id="f-before" name="before">
           </div>
         </div>
+        <datalist id="filetypes">{% for ext, what in filetypes.items() %}<option value="{{ ext }}">{{ what }}</option>{% endfor %}</datalist>
       </div>
+
+      <div class="field-section">
+        <h4>What the page must contain</h4>
+        <div class="field-grid">
+          {{ chipfield('exact_phrase', 'Exact phrases', '"…"', 'student handbook', 'Matched word for word, in order.') }}
+          {{ chipfield('intitle', 'Words in the title', 'intitle:', 'cheat sheet', 'All: every value must match. Any: one is enough.', true) }}
+        </div>
+      </div>
+
+      <details class="more-fields" id="more-fields">
+        <summary>More options <span class="faint">exclusions, address, body text, keywords, number range</span></summary>
+        <div class="field-grid" style="margin-top:14px">
+          {{ chipfield('exclude_site', 'Skip these sites', '-site:', 'gist.github.com') }}
+          {{ chipfield('exclude_filetype', 'Skip these file types', '-filetype:', 'html', '', false, 'filetypes') }}
+          {{ chipfield('inurl', 'Text in the address', 'inurl:', 'awesome-osint', 'Addresses have no spaces, so use hyphens.', true) }}
+          {{ chipfield('intext', 'Words in the page body', 'intext:', 'fees', '', true) }}
+          <div>
+            <label for="f-all">All of these words</label>
+            <input type="text" id="f-all" name="all_words" placeholder="osint tool" maxlength="190">
+          </div>
+          <div>
+            <label for="f-any">Any of these words <span class="op-tag">OR</span></label>
+            <input type="text" id="f-any" name="any_words" placeholder="guide, tutorial" maxlength="190">
+          </div>
+          <div>
+            <label for="f-exclude">Leave out these words <span class="op-tag">-word</span></label>
+            <input type="text" id="f-exclude" name="exclude_words" placeholder="meme, spoiler" maxlength="190">
+          </div>
+          <div>
+            <label for="f-range">Number range <span class="op-tag">a..b</span></label>
+            <input type="text" id="f-range" name="numrange" placeholder="2020..2026 or $50..$100" maxlength="40">
+          </div>
+        </div>
+      </details>
     </form>
   </div>
 
@@ -247,7 +265,7 @@
       <div class="small" id="plan-reply"></div>
       <div id="plan-google" class="results"></div>
       <div id="plan-yt" class="plan-actions"></div>
-      <span class="faint small" id="plan-engine"></span>
+      <div class="faint small" id="plan-engine"></div>
     </div>
   </div>
 </details>

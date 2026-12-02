@@ -17,7 +17,7 @@
       <span class="gate gate-{{ 'authorised' if e.is_live else 'blocked' }}">{{ icon('shield' if e.is_live else 'alert') }}{{ e.gate_reason }}</span>
       <span class="chip">{{ e.status }}</span>
     </div>
-    <h3>{{ e.name }}</h3>
+    <h3>{{ e.name }}{% if is_sample(e) %} <span class="sample-tag">Sample</span>{% endif %}</h3>
     <div class="mono small domains">{{ e.domains | join(', ') }}</div>
     <div class="faint small">{{ e.owner or 'Owner not given' }}</div>
     <div class="eng-stats">

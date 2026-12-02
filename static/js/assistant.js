@@ -53,6 +53,19 @@
     return a;
   }
 
+  function readsRow(reads) {                 // "I read this as: Topic · x  Format · PDF  Date · 2023 onward"
+    const row = el("div", "reads");
+    row.appendChild(el("span", "reads-lead", "Read as"));
+    reads.forEach((r) => { const c = el("span", "read"); c.append(el("b", "", r.label), document.createTextNode(" " + r.value)); row.appendChild(c); });
+    return row;
+  }
+  function engineLine(r) {
+    if (!r.engine_detail) return el("div", "faint small engine-line", "Engine: " + r.engine);
+    const d = el("details", "faint small engine-line");
+    d.append(el("summary", "", "Engine: " + r.engine), el("div", "", r.engine_detail));
+    return d;
+  }
+
   async function googleCard(s) {
     const card = el("div", "sugg-item sugg-google");
     const head = el("div", "sugg-head");
@@ -69,7 +82,9 @@
     Object.assign(pin.dataset, { pinDork: s.query, pinLabel: s.title, pinCategory: s.category || "Custom", pinSource: "assistant" });
     pin.append(svg("star"), document.createTextNode(" Pin"));
     actions.append(applyLink(s), goForm(s.query, "google", "Open in Google", s.gate.ok, s.gate.ok ? "" : s.gate.title), copy, pin);
-    card.append(head, q, actions);
+    card.append(head);
+    if (s.reads && s.reads.length) card.appendChild(readsRow(s.reads));
+    card.append(q, actions);
     if (!s.gate.ok) card.appendChild(el("div", "small muted", s.gate.detail));
     return card;
   }
@@ -93,8 +108,7 @@
       for (const s of r.suggestions) list.appendChild(s.engine === "youtube" ? youtubeCard(s) : await googleCard(s));
       b.appendChild(list);
     }
-    const eng = el("div", "faint small engine-line", "Engine: " + r.engine);
-    b.appendChild(eng);
+    b.appendChild(engineLine(r));
     wrap.appendChild(b);
     chat.appendChild(wrap);
     scrollDown();

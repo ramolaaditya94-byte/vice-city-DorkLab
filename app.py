@@ -32,7 +32,9 @@ def create_app(config_name: str = "default") -> Flask:
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Please sign in to continue."
     login_manager.login_message_category = "info"
-    login_manager.session_protection = "strong"
+    # "basic", not "strong": strong signs you out whenever your IP address changes between two clicks, which
+    # happens on college Wi-Fi, mobile data and behind Render's proxies.
+    login_manager.session_protection = "basic"
 
     from models import User
 
@@ -65,6 +67,16 @@ def create_app(config_name: str = "default") -> Flask:
     from models import SEVERITIES, STATUSES
     app.jinja_env.globals["explain"] = explain   # used by the query highlighter in templates
     app.jinja_env.globals.update(SEVERITIES=SEVERITIES, STATUSES=STATUSES)
+
+    @app.template_global()
+    def is_sample(row) -> bool:
+        """True for records that came with the demo account: they were written when the account was created (or
+        backdated to before it), so anything the person does later is never labelled as sample data."""
+        from datetime import timedelta
+
+        from flask_login import current_user
+        made = getattr(row, "created_at", None)
+        return bool(made and current_user.is_authenticated and made <= current_user.created_at + timedelta(seconds=5))
 
     @app.template_global()
     def live_verdict(dork):

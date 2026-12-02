@@ -78,6 +78,8 @@
   }
   function drawChips(name) {
     const c = chips[name];
+    if (c.hint === undefined) c.hint = c.input.placeholder;
+    c.input.placeholder = c.values.length ? "" : c.hint;          // no example text once a real value is in the box
     $$(".vchip", c.box).forEach((x) => x.remove());
     c.values.forEach((v, i) => {
       const chip = el("span", "vchip", v);
@@ -122,6 +124,9 @@
     CHIP_FIELDS.forEach((k) => setChips(k, splitList(f[k])));
     TEXT_FIELDS.forEach((k) => { if (f[k]) form.elements[k].value = f[k]; });
     ["intitle_mode", "inurl_mode", "intext_mode"].forEach((k) => setSeg(k, f[k]));
+    const more = $("#more-fields");                // open "More options" when something inside it is filled
+    if (more && (["exclude_site", "exclude_filetype", "inurl", "intext"].some((k) => chips[k].values.length) ||
+                 ["all_words", "any_words", "exclude_words", "numrange"].some((k) => form.elements[k].value))) more.open = true;
   }
 
   // ---------- modes ----------
@@ -163,7 +168,18 @@
     if (mode === "raw") setMode("builder");     // typing in the fields means the builder is in charge again
     schedule();
   }
-  function schedule() { clearTimeout(timer); timer = setTimeout(update, 160); }
+  // The moment the query changes, the old verdict is no longer true: say so and lock the run buttons until the
+  // server answers, then badge, explanation and buttons update together in render().
+  function checking() {
+    goButtons.forEach((b) => { b.disabled = true; });
+    $("#dock-go").disabled = true;
+    if (btnResults) btnResults.disabled = true;
+    gatePill.className = "gate gate-empty"; gatePill.textContent = "";
+    gatePill.append(svgIcon("shield"), document.createTextNode("Checking permission\u2026"));
+    gateDetail.textContent = "";
+    step("run", "", "Checking\u2026");
+  }
+  function schedule() { checking(); clearTimeout(timer); timer = setTimeout(update, 160); }
 
   async function update() {
     const mine = ++seq;
@@ -223,6 +239,7 @@
     renderCompare(r);
     renderRail(r);
     renderDock(r);
+    runSample();
   }
 
   // ---------- dork or normal search ----------
@@ -280,6 +297,51 @@
     if (!r.query) step("run", "", "Not ready");
     else if (r.gate && r.gate.ok) step("run", "done", "Ready: " + r.gate.level);
     else step("run", "stop", "Locked by the Live Gate");
+  }
+
+  // ---------- test on sample documents: offline, so it works even when Google asks for a captcha ----------
+  const sampleCard = $("#sample-card"), sampleBtn = $("#btn-sample"), sampleList = $("#sample-list"), sampleAll = $("#sample-all");
+  let sampleSeq = 0, showAll = false;
+  function sampleRow(r) {
+    const row = el("div", "sample-row " + (r.match ? "is-match" : "is-out"));
+    const pill = el("span", "res " + (r.match ? "res-match" : "res-out"), r.match ? "Match" : "Excluded");
+    const doc = el("div", "doc");
+    doc.append(el("b", "", r.title), el("span", "url", r.url));
+    const meta = el("div", "meta-col");
+    meta.append(el("span", "type", r.type_label), el("span", "", r.date_label));
+    row.append(pill, doc, meta, el("div", "why", r.reason));
+    return row;
+  }
+  async function runSample() {
+    if (!sampleCard || sampleCard.hidden) return;
+    const mine = ++sampleSeq;
+    try {
+      const r = await post("/studio/api/simulate", { query: current.query || "" });
+      if (mine !== sampleSeq) return;
+      $("#sample-summary").textContent = current.query
+        ? r.matched + " of " + r.total + " files match" : r.total + " fictional files from Northfield College";
+      $("#sample-supported").textContent = "Understood: " + r.supported.join("  ") + "." +
+        (r.ignored.length ? "  Not tested here: " + r.ignored.join(", ") + "." : "");
+      sampleList.textContent = "";
+      if (!current.query) { sampleList.appendChild(el("p", "muted small", "Write a dork in the panel above to test it.")); sampleAll.hidden = true; return; }
+      const near = r.rows.filter((x) => x.match || x.fails === 1);
+      const rows = showAll ? r.rows : near.slice(0, Math.max(6, r.matched));
+      rows.forEach((x) => sampleList.appendChild(sampleRow(x)));
+      if (!r.matched) sampleList.prepend(el("p", "small muted", "No sample file matches every rule. The closest misses are below."));
+      sampleAll.hidden = rows.length >= r.rows.length && !showAll;
+      sampleAll.textContent = showAll ? "Show only matches and near misses" : "Show all " + r.total + " files";
+      if (r.ignored.length) sampleList.appendChild(el("p", "small faint", "Not tested here: " + r.ignored.join(", ")));
+    } catch (err) { toast("Sample test failed: " + err.message, "error"); }
+  }
+  if (sampleBtn) {
+    sampleBtn.addEventListener("click", () => {
+      sampleCard.hidden = !sampleCard.hidden;
+      sampleBtn.setAttribute("aria-expanded", String(!sampleCard.hidden));
+      sampleBtn.classList.toggle("on", !sampleCard.hidden);
+      if (!sampleCard.hidden) { runSample(); sampleCard.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    });
+    $("#sample-close").addEventListener("click", () => { sampleCard.hidden = true; sampleBtn.classList.remove("on"); sampleBtn.setAttribute("aria-expanded", "false"); });
+    sampleAll.addEventListener("click", () => { showAll = !showAll; runSample(); });
   }
 
   // ---------- dock: the run button follows you down the page ----------
@@ -465,13 +527,24 @@
           });
           const pill = el("span", "gate"); paintGate(pill, null, g.gate);
           actions.append(apply, pill);
-          if (g.explanation) item.append(head, box, el("p", "small muted", g.explanation), actions);
-          else item.append(head, box, actions);
+          item.append(head);
+          if (g.reads && g.reads.length) {                 // how the request was read, before anything is applied
+            const row = el("div", "reads"); row.appendChild(el("span", "reads-lead", "Read as"));
+            g.reads.forEach((x) => { const c = el("span", "read"); c.append(el("b", "", x.label), document.createTextNode(" " + x.value)); row.appendChild(c); });
+            item.appendChild(row);
+          }
+          item.append(box);
+          if (g.explanation) item.appendChild(el("p", "small muted", g.explanation));
+          item.appendChild(actions);
           list.appendChild(item);
         }
         const ytBox = $("#plan-yt"); ytBox.textContent = "";
         if (yt) ytBox.append(el("span", "eng-badge y", "YouTube"), el("span", "small", yt.query), goBtn(yt.query, "youtube", "Open in YouTube"));
-        $("#plan-engine").textContent = "Engine: " + r.engine;
+        const engBox = $("#plan-engine"); engBox.textContent = "";
+        if (r.engine_detail) {
+          const d = el("details", "engine-line"); d.append(el("summary", "", "Engine: " + r.engine), el("div", "", r.engine_detail));
+          engBox.appendChild(d);
+        } else engBox.textContent = "Engine: " + r.engine;
         planBox.hidden = false;
       } catch (err) { toast(err.message, "error"); }
       finally { aiGo.disabled = false; $("span", aiGo).textContent = "Generate"; }
@@ -506,6 +579,8 @@
       .then(() => landOnLens(t ? "Applied: " + t + ". Now open it in Google." : "Loaded into the Studio. Review it, then run it."));
     return;
   }
-  if (!loadDraft()) setChips("site", [target.value]);
+  if (!loadDraft()) {                                         // a first visit leads with one editable example
+    fillFields({ exact_phrase: "student handbook", filetype: "pdf", after: "2023-01-01" });
+  }
   update();
 })();
