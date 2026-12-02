@@ -11,12 +11,11 @@
   const TEXT_FIELDS = ["all_words", "any_words", "exclude_words", "numrange", "after", "before"];
   const DRAFT_KEY = "dorklab.studio.v3";
   const out = $("#q-out"), raw = $("#raw-input"), warnBox = $("#warnings"), explainBox = $("#explain");
-  const opCount = $("#op-count"), target = $("#f-target"), category = $("#f-category");
+  const opCount = $("#op-count"), category = $("#f-category");
   const goForm = $("#go-form"), goButtons = $$("button[name=engine]", goForm);
   const btnCopy = $("#btn-copy"), btnSave = $("#btn-save"), btnResults = $("#btn-results"), saveForm = $("#save-form");
   const gatePill = $("#gate-pill"), gateDetail = $("#gate-detail");
   let mode = "builder", current = { query: "", gate: null, tokens: [], issues: [] }, seq = 0, timer = null;
-  let chose = false;
 
   // ---------- small DOM helpers ----------
   function svgIcon(name) {
@@ -211,7 +210,7 @@
     $("#go-category").value = category.value;
 
     if (!has) {
-      out.innerHTML = '<span class="empty">Pick a starter in step 1, or fill any field in step 2. The dork appears here, colour-coded.</span>';
+      out.innerHTML = '<span class="empty">Fill any field in step 1, or click Write it yourself. The dork appears here, colour-coded.</span>';
       explainBox.innerHTML = '<p class="muted small" style="margin:0">Each part of your dork is explained here.</p>';
       opCount.textContent = "updates as you type";
       gatePill.className = "gate gate-empty"; gatePill.textContent = ""; gatePill.append(svgIcon("shield"), document.createTextNode("Live Gate waiting"));
@@ -286,9 +285,6 @@
     $("small", a).textContent = text;
   }
   function renderRail(r) {
-    const cat = category.value;
-    step("choose", chose || cat !== "Custom" ? "done" : (r.query ? "done" : ""),
-         cat !== "Custom" ? cat : (mode === "raw" ? "Written by hand" : "Build my own"));
     const ops = (r.tokens || []).filter((t) => t.kind === "operator" || t.kind === "exclude-op").length;
     step("build", r.query ? "done" : "", r.query ? ops + " operator" + (ops === 1 ? "" : "s") : "No operators yet");
     if (!r.query) step("review", "", "Waiting for a query");
@@ -302,14 +298,24 @@
   // ---------- test on sample documents: offline, so it works even when Google asks for a captcha ----------
   const sampleCard = $("#sample-card"), sampleBtn = $("#btn-sample"), sampleList = $("#sample-list"), sampleAll = $("#sample-all");
   let sampleSeq = 0, showAll = false;
-  function sampleRow(r) {
-    const row = el("div", "sample-row " + (r.match ? "is-match" : "is-out"));
-    const pill = el("span", "res " + (r.match ? "res-match" : "res-out"), r.match ? "Match" : "Excluded");
+  function sampleRow(r, idle) {
+    const row = el("div", "sample-row " + (idle ? "is-idle" : r.match ? "is-match" : "is-out"));
+    // a click loads a dork that finds this document, ready for Open in Google
+    row.tabIndex = 0; row.setAttribute("role", "button");
+    row.title = "Load a dork that finds this document: " + r.dork;
+    const load = async () => {
+      await useDork(r.dork, null, r.title);
+      landOnLens("Loaded the dork for \u201c" + r.title + "\u201d. Click Open in Google.");
+    };
+    row.addEventListener("click", load);
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); load(); } });
+    const pill = idle ? el("span", "res res-idle", r.type_label)
+                      : el("span", "res " + (r.match ? "res-match" : "res-out"), r.match ? "Match" : "Excluded");
     const doc = el("div", "doc");
     doc.append(el("b", "", r.title), el("span", "url", r.url));
     const meta = el("div", "meta-col");
     meta.append(el("span", "type", r.type_label), el("span", "", r.date_label));
-    row.append(pill, doc, meta, el("div", "why", r.reason));
+    row.append(pill, doc, meta, el("div", "why", idle ? r.dork : r.reason), el("span", "use", "Load dork"));
     return row;
   }
   async function runSample() {
@@ -319,17 +325,14 @@
       const r = await post("/studio/api/simulate", { query: current.query || "" });
       if (mine !== sampleSeq) return;
       $("#sample-summary").textContent = current.query
-        ? r.matched + " of " + r.total + " files match" : r.total + " fictional files from Northfield College";
+        ? r.matched + " of " + r.total + " documents match" : r.total + " real documents from NIST, OWASP, arXiv and GitHub";
       $("#sample-supported").textContent = "Understood: " + r.supported.join("  ") + "." +
         (r.ignored.length ? "  Not tested here: " + r.ignored.join(", ") + "." : "");
       sampleList.textContent = "";
-      if (!current.query) { sampleList.appendChild(el("p", "muted small", "Write a dork in the panel above to test it.")); sampleAll.hidden = true; return; }
-      const near = r.rows.filter((x) => x.match || x.fails === 1);
-      const rows = showAll ? r.rows : near.slice(0, Math.max(6, r.matched));
-      rows.forEach((x) => sampleList.appendChild(sampleRow(x)));
-      if (!r.matched) sampleList.prepend(el("p", "small muted", "No sample file matches every rule. The closest misses are below."));
-      sampleAll.hidden = rows.length >= r.rows.length && !showAll;
-      sampleAll.textContent = showAll ? "Show only matches and near misses" : "Show all " + r.total + " files";
+      const idle = !current.query;                                       // no dork yet: list all 8, each one clickable
+      r.rows.forEach((x) => sampleList.appendChild(sampleRow(x, idle)));  // matches first
+      if (!idle && !r.matched) sampleList.prepend(el("p", "small muted", "No document matches every rule. Click one to load a dork that finds it."));
+      sampleAll.hidden = true;
       if (r.ignored.length) sampleList.appendChild(el("p", "small faint", "Not tested here: " + r.ignored.join(", ")));
     } catch (err) { toast("Sample test failed: " + err.message, "error"); }
   }
@@ -373,29 +376,16 @@
   form.addEventListener("submit", (e) => e.preventDefault());
   raw.addEventListener("input", schedule);
   $("#btn-reset").addEventListener("click", () => {
-    clearFields(); raw.value = ""; setMode("builder"); setChips("site", [target.value]);
+    clearFields(); raw.value = ""; setMode("builder");
     saveForm.hidden = true; update();
   });
-  target.addEventListener("change", () => { setChips("site", [target.value]); chose = true; changed(); });
 
-  // ---------- step 1: categories and starters ----------
-  function showCategory(cat) {
-    $$(".cat-pill").forEach((p) => p.classList.toggle("on", p.dataset.cat === cat));
-    category.value = cat;
-    $("#custom-hint").hidden = cat !== "Custom";
-    $$(".starter").forEach((s) => { s.hidden = cat === "Custom" ? !s.dataset.featured : s.dataset.cat !== cat; });
-  }
-  $$(".cat-pill").forEach((p) => p.addEventListener("click", () => {
-    showCategory(p.dataset.cat);
-    if (p.dataset.cat === "Custom") { chose = true; }
-    renderRail(current); saveDraft();
-  }));
+  // ---------- loading a dork (Playbooks "Use in Studio", the AI, the address bar) ----------
+  function showCategory(cat) { category.value = String(cat || "Custom").slice(0, 60); }
 
   async function useDork(dork, cat, title) {
     if (cat) showCategory(cat);
-    chose = true;
-    let q = dork;
-    if (target.value !== "example.com") q = q.replace(/site:(\*\.)?example\.com\b/g, (m, w) => "site:" + (w || "") + target.value);
+    const q = dork;
     try {
       const r = await post("/studio/api/parse", { query: q });
       if (r.exact) { fillFields(r.fields); setMode("builder"); }
@@ -405,16 +395,9 @@
     await update();
     return q;
   }
-  $$(".starter").forEach((s) => s.addEventListener("click", async () => {
-    await useDork(s.dataset.dork, s.dataset.cat, s.dataset.title);
-    toast("Starter loaded: " + s.dataset.title + ".", "success");
-    $("#lens").scrollIntoView({ behavior: "smooth", block: "start" });
-  }));
-
   // ---------- copy, pin, run ----------
   function engagementId() {
-    const opt = target.selectedOptions[0];
-    return (current.gate && current.gate.engagement_id) || (opt && opt.dataset.eng ? Number(opt.dataset.eng) : null);
+    return (current.gate && current.gate.engagement_id) || null;
   }
   function log(extra) {
     return post("/vault/api/log", Object.assign({ dork: current.query, source: "studio", category: category.value,
@@ -472,14 +455,13 @@
 
   // ---------- draft ----------
   function saveDraft() {
-    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ mode, raw: raw.value, fields: fields(), cat: category.value, target: target.value })); }
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ mode, raw: raw.value, fields: fields(), cat: category.value })); }
     catch (_) { /* storage unavailable */ }
   }
   function loadDraft() {
     try {
       const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
       if (!d) return false;
-      if ([...target.options].some((o) => o.value === d.target)) target.value = d.target;
       showCategory(d.cat || "Custom");
       fillFields(d.fields || {});
       raw.value = d.raw || "";
@@ -506,7 +488,7 @@
       if (!goal) { toast("Describe what you want to find.", "info"); aiGoal.focus(); return; }
       aiGo.disabled = true; $("span", aiGo).textContent = "Thinking";
       try {
-        const r = await post("/assistant/api/chat", { message: goal, site: target.value });
+        const r = await post("/assistant/api/chat", { message: goal, site: "example.com" });
         const googles = (r.suggestions || []).filter((s) => s.engine === "google");
         const yt = (r.suggestions || []).find((s) => s.engine === "youtube");
         $("#plan-reply").textContent = r.reply || "";
@@ -566,8 +548,8 @@
     const incoming = {};
     CHIP_FIELDS.concat(TEXT_FIELDS, ["intitle_mode", "inurl_mode", "intext_mode"]).forEach((k) => { incoming[k] = params.get(k) || ""; });
     history.replaceState(null, "", location.pathname);
-    clearFields(); fillFields(incoming); setMode("builder"); chose = true;
-    if (params.get("category")) showCategory([...$$(".cat-pill")].some((p) => p.dataset.cat === params.get("category")) ? params.get("category") : "Custom");
+    clearFields(); fillFields(incoming); setMode("builder");
+    if (params.get("category")) showCategory(params.get("category"));
     if (params.get("title")) $("#save-title").value = params.get("title");
     update().then(() => landOnLens("Applied" + (params.get("title") ? ": " + params.get("title") : "") + ". Now open it in Google."));
     return;
@@ -575,12 +557,12 @@
   if (params.get("dork")) {                                  // "Use in Studio" from Playbooks and the Academy
     const d = params.get("dork"), c = params.get("category"), t = params.get("title");
     history.replaceState(null, "", location.pathname);
-    useDork(d, [...$$(".cat-pill")].some((p) => p.dataset.cat === c) ? c : null, t)
+    useDork(d, c || null, t)
       .then(() => landOnLens(t ? "Applied: " + t + ". Now open it in Google." : "Loaded into the Studio. Review it, then run it."));
     return;
   }
   if (!loadDraft()) {                                         // a first visit leads with one editable example
-    fillFields({ exact_phrase: "student handbook", filetype: "pdf", after: "2023-01-01" });
+    fillFields({ exact_phrase: "cybersecurity framework", filetype: "pdf", after: "2023-01-01" });
   }
   update();
 })();

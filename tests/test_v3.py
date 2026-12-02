@@ -60,8 +60,8 @@ def test_studio_parse_and_preview_api(client, login):
 def test_studio_page_has_the_workflow_and_no_ai_for_users(client, login):
     login()
     page = client.get("/studio/").data
-    for marker in (b'id="lens"', b'id="step-choose"', b'id="step-build"', b'id="step-review"', b'id="compare-card"',
-                   b'data-mode="raw"', b'data-chips="site"', b'data-cat="OSINT Research"'):
+    for marker in (b'id="lens"', b'id="step-build"', b'id="step-review"', b'id="compare-card"', b'id="f-category"',
+                   b'data-mode="raw"', b'data-chips="site"', b'rail-no">3<'):
         assert marker in page
     assert b"ai-drawer" not in page and b"Run inside DorkLab" not in page   # results button only when configured
 
@@ -122,38 +122,50 @@ def _verdicts(query):
 
 
 def test_sample_documents_follow_each_rule():
-    v = _verdicts('"student handbook" filetype:pdf after:2023-01-01')
-    assert v[("Student Handbook 2024", "pdf")]["match"]
-    assert not v[("Student Handbook 2021", "pdf")]["match"] and "before" in v[("Student Handbook 2021", "pdf")]["reason"]
-    assert not v[("Student Handbook 2024", "html")]["match"] and "not PDF" in v[("Student Handbook 2024", "html")]["reason"]
-    assert "Missing the phrase" in v[("Admissions Guide 2024", "pdf")]["reason"]
-    # remove the date rule and the 2021 handbook comes straight back
-    assert _verdicts('"student handbook" filetype:pdf')[("Student Handbook 2021", "pdf")]["match"]
-    # site: keeps one college (subdomains included) and drops the other
-    v = _verdicts('site:northfield.example.org "student handbook" filetype:pdf')
-    assert not v[("Riverside University Student Handbook 2024", "pdf")]["match"]
-    assert _verdicts("site:northfield.example.org rules")[("Library Rules", "pdf")]["match"]
+    csf2, csf1 = "The NIST Cybersecurity Framework (CSF) 2.0", "Framework for Improving Critical Infrastructure Cybersecurity, Version 1.1"
+    v = _verdicts('filetype:pdf "cybersecurity framework" after:2023-01-01')
+    assert v[(csf2, "pdf")]["match"]
+    assert not v[(csf1, "pdf")]["match"] and "before" in v[(csf1, "pdf")]["reason"]
+    assert not v[("Cybersecurity Framework | NIST", "html")]["match"] and "not PDF" in v[("Cybersecurity Framework | NIST", "html")]["reason"]
+    assert "Missing the phrase" in v[("OWASP Top 10 - 2017", "pdf")]["reason"]
+    # remove the date rule and CSF 1.1 comes straight back
+    assert _verdicts('filetype:pdf "cybersecurity framework"')[(csf1, "pdf")]["match"]
+    # site: keeps one organisation and drops the others
+    v = _verdicts('site:owasp.org "top 10"')
+    assert v[("OWASP Top 10:2021", "html")]["match"] and not v[("Attention Is All You Need", "html")]["match"]
+
+
+def test_sample_documents_are_real_and_each_loads_a_working_dork():
+    from utils.simulator import DOCUMENTS, simulate
+    from utils import gate
+    assert len(DOCUMENTS) == 8
+    assert {u.split("/")[2].split(".")[-2] for _, u, *_ in DOCUMENTS} == {"nist", "owasp", "arxiv", "github"}
+    assert not any("example." in u for _, u, *_ in DOCUMENTS)
+    for title, url, ftype, *_rest, dork in DOCUMENTS:
+        row = next(r for r in simulate(dork)["rows"] if r["title"] == title)
+        assert row["match"] and row["dork"] == dork, title
+        assert gate.check(dork, [])["level"] == "research", dork          # Open in Google stays enabled
 
 
 def test_sample_documents_or_exclusions_ranges_and_unsupported():
     from utils.simulator import simulate
-    v = _verdicts('intitle:"exam timetable" (filetype:pdf OR filetype:docx) before:2024-01-01')
-    assert v[("Exam Timetable 2023", "docx")]["match"] and not v[("Exam Timetable 2025", "pdf")]["match"]
-    v = _verdicts("site:example.com (filetype:env OR filetype:xlsx) -confidential")
-    assert v[("config", "env")]["match"] and "excluded" in v[("Budget 2024", "xlsx")]["reason"]
-    assert _verdicts("hostel $400..$1000")[("Fee Structure 2025", "xlsx")]["match"]
-    assert not _verdicts("hostel $1000..$2000")[("Fee Structure 2025", "xlsx")]["match"]
-    r = simulate("inurl:handbook allintitle:backup cache:old")
-    assert r["ignored"] == ["allintitle:backup", "cache:old"] and r["matched"] == 4
-    assert simulate("")["matched"] == 0
+    v = _verdicts("(site:owasp.org OR site:arxiv.org) -filetype:pdf")
+    assert v[("OWASP Top 10:2021", "html")]["match"] and v[("Attention Is All You Need", "html")]["match"]
+    assert not v[("OWASP Top 10 - 2017", "pdf")]["match"]
+    assert _verdicts('"top 10" 2015..2019')[("OWASP Top 10 - 2017", "pdf")]["match"]
+    assert not _verdicts('"top 10" 2018..2019')[("OWASP Top 10 - 2017", "pdf")]["match"]
+    r = simulate("inurl:cyberframework allintitle:backup cache:old")
+    assert r["ignored"] == ["allintitle:backup", "cache:old"] and r["matched"] == 1
+    assert simulate("")["matched"] == 0 and len(simulate("")["rows"]) == 8
 
 
 def test_simulate_api(client, login):
     login()
-    r = client.post("/studio/api/simulate", json={"query": '"student handbook" filetype:pdf'}).get_json()
-    assert r["matched"] == 3 and r["total"] == 19 and r["rows"][0]["match"]
+    r = client.post("/studio/api/simulate", json={"query": '"cybersecurity framework" filetype:pdf'}).get_json()
+    assert r["matched"] == 2 and r["total"] == 8 and r["rows"][0]["match"] and r["rows"][0]["dork"]
     page = client.get("/studio/").data
-    assert b'id="btn-sample"' in page and b'id="sample-card"' in page and b"Browse templates" in page
+    assert b'id="btn-sample"' in page and b'id="sample-card"' in page
+    assert b"step-choose" not in page and b"f-target" not in page          # the starting-point box is gone
 
 
 def test_ai_fallback_reads_format_and_dates(app):

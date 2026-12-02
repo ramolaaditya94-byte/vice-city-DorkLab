@@ -524,7 +524,7 @@ body:has(.dock.show) .toasts { bottom: 92px; }
 
 
 /* workflow rail inside the lens: each step reports its own state */
-.rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+.rail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
 .rail-step { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 14px; color: #fff;
   background: rgba(8,3,26,.45); border: 1px solid rgba(255,255,255,.12); min-width: 0; }
 .rail-step:hover { text-decoration: none; border-color: rgba(255,134,203,.55); }
@@ -651,7 +651,7 @@ section > .card-head h2 { font-size: 19px; }
   .sev-strip { grid-template-columns: repeat(3, 1fr); }
   .lib-grid { grid-template-columns: 1fr; }
   .lens { padding: 20px; border-radius: 22px; }
-  .rail { grid-template-columns: 1fr 1fr; }
+  .rail { grid-template-columns: repeat(3, 1fr); }
   .dock { left: 12px; right: 12px; bottom: 12px; }
 }
 @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .quick { grid-template-columns: 1fr; } }
@@ -724,7 +724,7 @@ input:focus, select:focus, textarea:focus, .chip-input:focus-within { border-col
 .lens .btn-primary { background: var(--grad); border-color: transparent; }
 .lens .btn.on { border-color: #A78BFA; background: rgba(167,139,250,.12); }
 /* the four steps become a quiet progress line */
-.rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+.rail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
 .rail-step { background: transparent; border: 0; border-top: 2px solid rgba(255,255,255,.10); border-radius: 0; padding: 10px 0 0; gap: 8px; }
 .rail-step:hover { border-color: rgba(255,255,255,.25); }
 .rail-step.done { border-top-color: #A78BFA; }
@@ -778,7 +778,7 @@ input:focus, select:focus, textarea:focus, .chip-input:focus-within { border-col
 .sample-foot { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
 @media (max-width: 900px) {
   .sample-row { grid-template-columns: 1fr; gap: 6px; }
-  .rail { grid-template-columns: 1fr 1fr; }
+  .rail { grid-template-columns: repeat(3, 1fr); }
   .topbar { padding-top: 18px; }
 }
 /* how the AI read a request, shown before Apply */
@@ -796,3 +796,11 @@ input:focus, select:focus, textarea:focus, .chip-input:focus-within { border-col
 .tpl .actions { flex-wrap: nowrap; }
 @media (max-width: 900px) { .welcome .end { flex-wrap: wrap; } .lib-grid { grid-template-columns: 1fr; } .tpl .actions { flex-wrap: wrap; } }
 @media (max-width: 900px) { .sample-row .res { justify-self: start; } }
+/* each sample document loads its own dork */
+.sample-row { grid-template-columns: 92px minmax(0, 1.4fr) 110px minmax(0, 1.1fr) 84px; cursor: pointer; transition: border-color .15s, background .15s; }
+.sample-row:hover, .sample-row:focus-visible { border-color: var(--accent); background: rgba(139,92,246,.08); }
+.sample-row .use { font-size: 12.5px; font-weight: 700; color: #A78BFA; text-align: right; }
+[data-theme="light"] .sample-row .use { color: var(--accent); }
+@media (max-width: 900px) { .sample-row { grid-template-columns: 1fr; } .sample-row .use { text-align: left; } }
+.res-idle { color: var(--muted); }
+.sample-row.is-idle .why { font-family: var(--code); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }

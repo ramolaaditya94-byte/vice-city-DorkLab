@@ -2,10 +2,11 @@
 {% from "partials/macros.html" import icon %}
 {% block title %}Query Studio{% endblock %}
 {% block heading %}Query Studio{% endblock %}
-{% block subheading %}Build a dork, see what each part does, test it on sample documents, then run it through the Live Gate.{% endblock %}
+{% block subheading %}Build a dork, review what each part does, then run it: test it on sample documents or open it through the Live Gate.{% endblock %}
 {% block content %}
 {# ---------------- THE QUERY LENS: live query, gate verdict and every way to run it ---------------- #}
 <section class="lens" id="lens" aria-label="Your query">
+  <input type="hidden" id="f-category" value="Custom">
   <div class="lens-top">
     <h2>Your dork</h2>
     <span class="stat-line" id="op-count">updates as you type</span>
@@ -16,13 +17,12 @@
   </div>
 
   <nav class="rail" aria-label="Workflow">
-    <a class="rail-step" href="#step-choose" id="rail-choose"><span class="rail-no">1</span><span><b>Choose</b><small>Build my own</small></span></a>
-    <a class="rail-step" href="#step-build" id="rail-build"><span class="rail-no">2</span><span><b>Build</b><small>No operators yet</small></span></a>
-    <a class="rail-step" href="#step-review" id="rail-review"><span class="rail-no">3</span><span><b>Review</b><small>Waiting for a query</small></span></a>
-    <a class="rail-step" href="#lens-actions" id="rail-run"><span class="rail-no">4</span><span><b>Run</b><small>Not ready</small></span></a>
+    <a class="rail-step" href="#step-build" id="rail-build"><span class="rail-no">1</span><span><b>Build</b><small>No operators yet</small></span></a>
+    <a class="rail-step" href="#step-review" id="rail-review"><span class="rail-no">2</span><span><b>Review</b><small>Waiting for a query</small></span></a>
+    <a class="rail-step" href="#lens-actions" id="rail-run"><span class="rail-no">3</span><span><b>Run</b><small>Not ready</small></span></a>
   </nav>
 
-  <div class="lens-query" id="q-out" aria-live="polite"><span class="empty">Pick a starter in step 1, or fill any field in step 2. The dork appears here, colour-coded.</span></div>
+  <div class="lens-query" id="q-out" aria-live="polite"><span class="empty">Fill any field in step 1, or click Write it yourself. The dork appears here, colour-coded.</span></div>
   <textarea class="lens-raw" id="raw-input" hidden maxlength="500" spellcheck="false" aria-label="Write a dork"
             placeholder='Write any dork, for example site:github.com inurl:awesome-osint'></textarea>
 
@@ -68,10 +68,10 @@
 <section class="card sample-card" id="sample-card" hidden aria-live="polite">
   <div class="card-head">
     <h3>{{ icon('filter') }}Sample documents</h3>
-    <span class="sub" id="sample-summary">Fictional files from Northfield College</span>
+    <span class="sub" id="sample-summary">Real public documents from NIST, OWASP, arXiv and GitHub</span>
     <div class="end"><button type="button" class="btn btn-sm btn-ghost" id="sample-close">Close</button></div>
   </div>
-  <p class="small muted" style="margin:-6px 0 14px">Every file below is invented, and nothing is sent anywhere. Change one rule in your dork and watch which files match.</p>
+  <p class="small muted" style="margin:-6px 0 14px">Real public documents. The match test runs offline. Click any document to load a dork that finds it, then press Open in Google.</p>
   <div class="sample-list" id="sample-list"></div>
   <div class="sample-foot">
     <button type="button" class="btn btn-sm" id="sample-all" hidden>Show all files</button>
@@ -84,49 +84,9 @@
 
 <div class="grid-main">
   <div class="col">
-    {# ---------------- STEP 1: choose ---------------- #}
-    <section class="card" id="step-choose">
-      <div class="step-head"><span class="step-no">1</span><div><h3>Choose a starting point</h3>
-        <p>Pick a target, then edit the example, or open a ready-made template.</p></div></div>
-      <div class="target-bar">
-        <label for="f-target">{{ icon('shield') }} Target</label>
-        <select id="f-target">
-          <option value="example.com" data-eng="">Practice: example.com (always allowed)</option>
-          {% for e in engagements %}
-          <optgroup label="{{ e.name }}: {{ 'cleared' if e.is_live else e.gate_reason | lower }}">
-            {% for d in e.domains %}<option value="{{ d }}" data-eng="{{ e.id }}">{{ d }}{{ '' if e.is_live else ' (locked)' }}</option>{% endfor %}
-          </optgroup>
-          {% endfor %}
-        </select>
-        <a class="btn btn-sm" href="{{ url_for('engagements.new') }}">{{ icon('plus') }} Engagement</a>
-      </div>
-      <details class="templates" id="templates">
-        <summary>Browse templates <span class="faint">{{ starters | length }} in {{ categories | length - 1 }} categories</span></summary>
-      <p class="hint">Templates written for example.com are aimed at your target. Research templates keep their own public site.</p>
-      <div class="cat-rail" id="cat-rail" style="margin-top:12px">
-        <button type="button" class="cat-pill on" data-cat="Custom">Build my own</button>
-        {% for c in categories if c != 'Custom' %}
-        <button type="button" class="cat-pill" data-cat="{{ c }}">{{ c }}</button>
-        {% endfor %}
-      </div>
-      <input type="hidden" id="f-category" value="Custom">
-
-      <p class="small muted" id="custom-hint" style="margin:12px 0 0">Research templates that show what a dork can do and a normal search cannot:</p>
-      <div class="starter-list" id="starters">
-        {% for p in starters %}
-        <button type="button" class="starter" data-cat="{{ p.category }}" data-dork="{{ p.dork }}" data-title="{{ p.title }}"
-                {{ 'data-featured=1' if p.category == 'OSINT Research' }} {{ 'hidden' if p.category != 'OSINT Research' }}>
-          <span><b>{{ p.title }}</b><span class="q">{{ p.dork }}</span></span>
-          <span class="go">Use</span>
-        </button>
-        {% endfor %}
-      </div>
-      </details>
-    </section>
-
     {# ---------------- STEP 2: build ---------------- #}
     <form class="card" id="builder-form" autocomplete="off" novalidate>
-      <div class="step-head" id="step-build"><span class="step-no">2</span><div><h3>Build the dork</h3>
+      <div class="step-head" id="step-build"><span class="step-no">1</span><div><h3>Build the dork</h3>
         <p>Every field is optional. Press Enter to add a value; several values in one box are joined with OR.</p></div>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-reset" style="margin-left:auto">Clear all</button></div>
       <div class="raw-note" id="raw-note" hidden>
@@ -201,7 +161,7 @@
   <div class="col">
     {# ---------------- STEP 3: review ---------------- #}
     <section class="card" id="step-review">
-      <div class="step-head"><span class="step-no">3</span><div><h3>Review before you run</h3>
+      <div class="step-head"><span class="step-no">2</span><div><h3>Review before you run</h3>
         <p>Syntax checks, then what every part of the dork does.</p></div></div>
       <div class="warn-list" id="warnings" style="margin-top:0"></div>
       <div class="explain-list" id="explain" style="margin-top:12px"><p class="muted small" style="margin:0">Each part of your dork is explained here.</p></div>

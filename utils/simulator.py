@@ -1,8 +1,9 @@
-"""Test on sample documents: runs a dork against a small, fictional document collection, entirely offline.
+"""Test on sample documents: runs a dork against a small list of real public documents, entirely offline.
 
-Every document is invented. The domains end in .example.org or are example.com, which RFC 2606 reserves for
-documentation, so no real site is described or searched. The point is to let anyone change one rule and watch the
-result change: remove after: and the 2021 handbook comes back; add filetype:pdf and the web page drops out.
+The eight documents are real and public, from four sites: NIST, OWASP, arXiv and GitHub. Their titles, addresses, file
+types and dates were checked against the documents themselves on 2 December 2026. The match test runs offline on that
+saved list, so it works even when Google shows a captcha. Each document also carries a dork that finds it on Google:
+clicking a document loads that dork into the builder, ready for Open in Google.
 
 Supported in the simulator (the same meaning as on Google, simplified):
   site:  filetype: / ext:  intitle:  inurl:  intext:  "exact phrase"  plain words  -word  -"phrase"  -site:  -filetype:
@@ -22,49 +23,37 @@ SUPPORTED = ["site:", "filetype:", "ext:", "intitle:", "inurl:", "intext:", '"ex
              '-"phrase"', "-site:", "-filetype:", "-intitle:", "-inurl:", "-intext:", "OR", "( )", "after:", "before:",
              "a..b", "* inside a phrase"]
 
-# (title, url, file type, published, text). All fictional.
+# (title, url, file type, published, text, a dork that finds it on Google). Real public documents.
 DOCUMENTS = [
-    ("Student Handbook 2024", "https://northfield.example.org/docs/student-handbook-2024.pdf", "pdf", "2024-02-12",
-     "The student handbook for the 2024 session covers attendance, exams, fees and campus rules."),
-    ("Student Handbook 2021", "https://northfield.example.org/docs/student-handbook-2021.pdf", "pdf", "2021-07-30",
-     "The student handbook for the 2021 session covers attendance, exams, fees and campus rules."),
-    ("Student Handbook 2024", "https://northfield.example.org/student-handbook-2024.html", "html", "2024-02-12",
-     "Read the student handbook online: attendance, exams, fees and campus rules for 2024."),
-    ("Admissions Guide 2024", "https://northfield.example.org/docs/admissions-guide-2024.pdf", "pdf", "2024-01-15",
-     "How new students apply: eligibility, documents, interview dates and the $120 application fee."),
-    ("Fee Structure 2025", "https://northfield.example.org/docs/fee-structure-2025.xlsx", "xlsx", "2025-03-01",
-     "Tuition and hostel fees by course. Hostel rooms cost $450 to $900 per term."),
-    ("Exam Timetable 2025", "https://northfield.example.org/exams/timetable-2025.pdf", "pdf", "2025-04-10",
-     "End-semester exam timetable for BCA, BBA and B.Com, May 2025."),
-    ("Exam Timetable 2023", "https://northfield.example.org/exams/timetable-2023.docx", "docx", "2023-04-05",
-     "End-semester exam timetable for BCA, BBA and B.Com, May 2023."),
-    ("BCA Computer Lab Manual 2024", "https://northfield.example.org/labs/bca-lab-manual-2024.pdf", "pdf", "2024-07-01",
-     "Practicals in Python, SQL and web development for BCA students."),
-    ("Library Rules", "https://library.northfield.example.org/rules.pdf", "pdf", "2022-09-01",
-     "Borrowing rules for students and staff. Late returns are fined $2 per day."),
-    ("E-Resources Guide 2024", "https://library.northfield.example.org/e-resources-guide-2024.pdf", "pdf", "2024-08-20",
-     "How students reach online journals, e-books and research databases from home."),
-    ("Google Dorking Workshop", "https://northfield.example.org/events/dorking-workshop-2025.html", "html", "2025-02-20",
-     "Cyber Security Club workshop on ethical OSINT with site:, filetype: and intitle:."),
-    ("Google Dorking Cheat Sheet", "https://northfield.example.org/events/dorking-cheat-sheet.pdf", "pdf", "2025-02-20",
-     "A one-page cheat sheet of search operators handed out at the club workshop."),
-    ("Placement Report 2024", "https://northfield.example.org/placements/placement-report-2024.pdf", "pdf", "2024-11-30",
-     "Campus placements for 2024: recruiters, roles and packages by course."),
-    ("Riverside University Student Handbook 2024", "https://riverside.example.org/handbook-2024.pdf", "pdf", "2024-03-02",
-     "The Riverside student handbook: attendance, exams and fees for 2024."),
-    ("Riverside Admissions 2025", "https://riverside.example.org/admissions-2025.html", "html", "2025-01-10",
-     "Admissions for 2025 at Riverside University: courses, dates and fees."),
-    ("Index of /backup", "https://example.com/backup/", "html", "2024-05-05",
-     "Index of /backup. Parent Directory. db-2024.sql site-old.zip"),
-    ("config", "https://example.com/.env", "env", "2024-05-05",
-     "APP_NAME=practice DB_PASSWORD=not-a-real-password"),
-    ("Staff Portal Login", "https://example.com/admin/login.php", "html", "2023-10-10",
-     "Sign in to the staff portal with your username and password."),
-    ("Budget 2024", "https://example.com/files/budget-2024.xlsx", "xlsx", "2024-01-20",
-     "Confidential. Internal use only. Department budget for 2024."),
+    ("The NIST Cybersecurity Framework (CSF) 2.0", "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf", "pdf",
+     "2024-02-26", "NIST Cybersecurity Framework 2.0: govern, identify, protect, detect, respond and recover.",
+     'site:nist.gov filetype:pdf intitle:"Cybersecurity Framework" "2.0"'),
+    ("Framework for Improving Critical Infrastructure Cybersecurity, Version 1.1",
+     "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.04162018.pdf", "pdf", "2018-04-16",
+     "Version 1.1 of the NIST Cybersecurity Framework for critical infrastructure.",
+     'site:nist.gov filetype:pdf "Framework for Improving Critical Infrastructure Cybersecurity"'),
+    ("Cybersecurity Framework | NIST", "https://www.nist.gov/cyberframework", "html", "2024-02-26",
+     "NIST's home page for the Cybersecurity Framework, with CSF 2.0 guides and resources.",
+     "site:nist.gov inurl:cyberframework"),
+    ("Digital Identity Guidelines: Authentication and Lifecycle Management (NIST SP 800-63B)",
+     "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b.pdf", "pdf", "2017-06-22",
+     "NIST SP 800-63B guidance on passwords, multi-factor authentication and authenticators.",
+     'site:nist.gov filetype:pdf "800-63B"'),
+    ("OWASP Top 10 - 2017", "https://owasp.org/www-pdf-archive/OWASP_Top_10-2017_(en).pdf.pdf", "pdf", "2017-11-20",
+     "The Ten Most Critical Web Application Security Risks, 2017 edition.",
+     'site:owasp.org filetype:pdf "Top 10" 2017'),
+    ("OWASP Top 10:2021", "https://owasp.org/Top10/2021/", "html", "2021-09-24",
+     "The 2021 edition of the OWASP Top 10 web application security risks, starting with broken access control.",
+     'site:owasp.org intitle:"Top 10" 2021'),
+    ("Attention Is All You Need", "https://arxiv.org/abs/1706.03762", "html", "2017-06-12",
+     "The research paper that introduced the Transformer architecture behind modern AI models.",
+     'site:arxiv.org intitle:"Attention Is All You Need"'),
+    ("jivoi/awesome-osint", "https://github.com/jivoi/awesome-osint", "html", "2016-11-30",
+     "A curated list of amazingly awesome OSINT tools and resources.",
+     "site:github.com inurl:awesome-osint"),
 ]
 
-COLLECTION = "Northfield College (fictional), plus practice files on example.com"
+COLLECTION = "Real public documents from NIST, OWASP, arXiv and GitHub"
 TYPES = {"pdf": "PDF", "html": "Web page", "xlsx": "Excel", "docx": "Word", "env": "ENV file"}
 
 
@@ -236,7 +225,7 @@ def simulate(query: str) -> dict:
     query_words = [w for c in clauses for alt in c for t in alt if t["kind"] in ("phrase", "intitle", "inurl")
                    and not t["neg"] for w in t["value"].split() if len(w) > 2]
     rows = []
-    for title, url, ftype, published, text in DOCUMENTS:
+    for title, url, ftype, published, text, own_dork in DOCUMENTS:
         doc = {"title": title, "url": url, "type": ftype, "date": published, "text": text, "host": _host(url)}
         fails, oks = [], []
         for clause in clauses:
@@ -267,7 +256,7 @@ def simulate(query: str) -> dict:
         else:
             reason = fails[0] if fails else "Write a dork to test it"
         shared = sum(1 for w in query_words if _has(_words(title + " " + url.replace("-", " ")), w))
-        rows.append({"shared": shared, "title": title, "url": url, "type": ftype, "type_label": TYPES.get(ftype, ftype.upper()),
+        rows.append({"shared": shared, "dork": own_dork, "title": title, "url": url, "type": ftype, "type_label": TYPES.get(ftype, ftype.upper()),
                      "date": published, "date_label": _nice_date(published), "match": match, "reason": reason,
                      "fails": len(fails)})
     rows.sort(key=lambda r: (not r["match"], r["fails"], -r.pop("shared"), r["title"]))

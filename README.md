@@ -14,12 +14,12 @@ Built with Python, Flask and SQLite. Runs on a laptop (offline after the first s
 
 | Brief | Where in DorkLab |
 |---|---|
-| Form builder: `site:`, `filetype:`, `intitle:`, `inurl:`, `intext:`, date ranges, exclusions | Query Studio, step 2: 14 fields, several values per field joined with OR, Any/All toggles, `-site:`, `-filetype:`, `-word`, number ranges, `after:` and `before:` |
-| Categorised template library | Playbooks: 24 templates in 15 categories, also the starters in Studio step 1 |
+| Form builder: `site:`, `filetype:`, `intitle:`, `inurl:`, `intext:`, date ranges, exclusions | Query Studio, step 1: 14 fields, several values per field joined with OR, Any/All toggles, `-site:`, `-filetype:`, `-word`, number ranges, `after:` and `before:` |
+| Categorised template library | Playbooks: 24 templates in 15 categories, each with **Use in Studio** |
 | One-click open in Google and copy | The Query Lens: Open in Google, Bing, DuckDuckGo, Copy, Pin |
 | Saved query history | Query Vault: pinned queries and the full activity log |
 | Educational notes | Studio step 3 (what each part does, syntax checks), the Academy page, notes on every playbook |
-| Select category or build custom, assemble an escaped string, review, then open | Studio steps 1 to 4, tracked by the workflow rail in the Query Lens |
+| Select category or build custom, assemble an escaped string, review, then open | Pick a template in Playbooks or build your own, then Studio steps 1 to 3 (Build, Review, Run), tracked by the line in the Query Lens |
 | Open in Google, or the Custom Search API if configured, with results logged | `/go` logs every live search; `GOOGLE_CSE_KEY` and `GOOGLE_CSE_ID` add "Run inside DorkLab" |
 | Optional AI to suggest and explain | AI Assistant chat and AI Quick Query (Developer mode only) |
 | Signed scope or authorisation note before live testing | Engagements and the server-side Live Gate |
@@ -30,7 +30,7 @@ Built with Python, Flask and SQLite. Runs on a laptop (offline after the first s
 | Module | What it does |
 |---|---|
 | **Mission Control** | Live engagements, open findings by severity, recent queries and findings. Records that came with the demo account carry a **Sample** label |
-| **Query Studio** | The **Query Lens** shows the dork live and colour-coded, with the Live Gate verdict and every way to run it. Below it: **1 Choose** a target and a category starter, **2 Build** with chip fields, **3 Review** syntax and a part-by-part explanation, then **4 Run**. **Test on sample documents** runs the dork offline against 19 fictional files, so you can change one rule and watch the matches change. **Write it yourself** lets you type any dork with the same live checks, and loads it back into the fields when it fits. **Dork or normal search?** shows the same idea as plain words next to what the dork adds, so you can open both and compare |
+| **Query Studio** | The **Query Lens** shows the dork live and colour-coded, with the Live Gate verdict and every way to run it. Below it: **1 Build** with chip fields, **2 Review** syntax and a part-by-part explanation, then **3 Run**. Templates come from Playbooks through **Use in Studio**. **Test on sample documents** checks the dork against 8 real documents from NIST, OWASP, arXiv and GitHub; click one to load a dork that finds it. **Write it yourself** lets you type any dork with the same live checks, and loads it back into the fields when it fits. **Dork or normal search?** shows the same idea as plain words next to what the dork adds, so you can open both and compare |
 | **Playbooks** | 24 templates, sorted Critical to Info. 18 exposure checks on example.com say how to fix what they find; 6 OSINT Research searches say what you learn. **Use in Studio** loads any of them |
 | **Academy** | Every operator with a working example, four dork-versus-normal-search pairs, what each category teaches, and the rules for responsible use |
 | **AI Assistant** *(Developer)* | Listed under Query Studio. A chat: greetings, 7 ready-made questions (two give example queries), pasted dorks explained, and any topic (book, film, streamer, game, article) turned into real operator dorks on the right platform, plus a YouTube search. Each suggestion first shows how it read the request (Topic, Site, Format, Date), so 'solar eclipses in PDF published after 2022' becomes `filetype:pdf "solar eclipse" after:2023-01-01`. **Apply to Studio** or **Open in Google** |
@@ -67,12 +67,13 @@ YouTube searches only search videos, so they always pass. Copying is always allo
 
 ### Test on sample documents
 
-A button in the Query Lens runs your dork, offline, against 19 invented documents from "Northfield College"
-(`northfield.example.org`, `library.northfield.example.org`, `riverside.example.org`) and a few practice files on
-`example.com`. They have similar titles, different file types (PDF, web page, Word, Excel, ENV) and different years
-(2021 to 2025), so every operator visibly changes the answer. Each file shows **Match** or **Excluded** with the reason,
-for example "Published 30 Jul 2021, before 1 Jan 2023" or "Web page, not PDF". It works when Google shows a captcha and
-when no AI is available. Code: `utils/simulator.py`; route: `POST /studio/api/simulate`.
+A button in the Query Lens checks your dork against 8 real public documents from four sites: NIST (the Cybersecurity
+Framework 2.0 and 1.1 PDFs, the framework's web page, SP 800-63B), OWASP (the Top 10 2017 PDF and the Top 10:2021 page),
+arXiv ("Attention Is All You Need") and GitHub (awesome-osint). Their titles, addresses, file types and dates were checked
+against the documents themselves. The match test runs offline on that list, so every operator visibly changes the answer,
+for example "Published 16 Apr 2018, before 1 Jan 2023" or "Web page, not PDF", even when Google shows a captcha.
+**Click any document** and a dork that finds it loads into the builder, ready for **Open in Google**.
+Code: `utils/simulator.py`; route: `POST /studio/api/simulate`.
 
 | Understood by the test | Meaning in the test |
 |---|---|

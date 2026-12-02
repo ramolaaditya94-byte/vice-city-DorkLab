@@ -24,13 +24,13 @@ in as `demo` / `DorkLab@2026`. Keep the black window minimised, never closed.
 |---|---|---|
 | 1 | Sign-in page | "DorkLab builds a search with rules, explains it, and checks permission before it opens." |
 | 2 | **Mission Control** | "Two engagements are cleared, one is not. Records marked Sample came with the demo account." |
-| 3 | **Query Studio** | "The top panel is the live dork, the permission check and the run buttons. The line under it shows the brief's four steps." |
-| 4 | **Test on sample documents** | "This runs my dork offline on 19 invented college files. Student Handbook 2024 PDF matches. The 2021 one is excluded because of the date, the web page because it is not a PDF, the admissions guide because the phrase is missing." |
+| 3 | **Query Studio** | "The top panel is the live dork, the permission check and the run buttons. The line under it shows the steps: Build, Review, Run." |
+| 4 | **Test on sample documents** | "This checks my dork against 8 real documents from NIST, OWASP, arXiv and GitHub. CSF 2.0 PDF matches. The 2021 one is excluded because of the date, the web page because it is not a PDF, the admissions guide because the phrase is missing." |
 | 5 | Clear **Published after** | "Remove one rule and the 2021 handbook comes straight back. Ask me for any search and you can predict the result yourself." |
 | 6 | Add `northfield.example.org` to **Sites** | "Now the other university's handbook drops out. Every operator changes the answer visibly." |
 | 7 | **Write it yourself**, type `site:example.com cache:old intitle:"index of backup or log` | "The checker finds three mistakes before anything is searched: an unclosed quote, a retired operator and a lower-case or." |
 | 8 | Type `intitle:"index of" filetype:sql` | "This hunts for database files on anyone's site. The badge says Checking permission, then Blocked, and the buttons lock." |
-| 9 | Step 1 > **Target** > `dorklab-demo.test`, then `pending-client.test (locked)` | "Signed client: allowed. Unsigned client: blocked. The server enforces it, not just the page." |
+| 9 | **Write it yourself**: `site:dorklab-demo.test`, then `site:pending-client.test` | "Signed client: allowed. Unsigned client: blocked. The server enforces it, not just the page." |
 | 10 | **Engagements** > **Client site (awaiting permission)** | "The authorisation note the brief asks for: who gave permission, the reference, the date and a declaration." |
 | 11 | **My portfolio site** > **Recon Pack**, then **PDF report** | "All 18 exposure playbooks aimed at my own domain, and a professional report for the owner." |
 | 12 | **Playbooks** > **Use in Studio** | "24 templates in 15 categories, each with how to fix it." |
@@ -169,7 +169,7 @@ a database such as PostgreSQL; SQLAlchemy only needs a new database URL. Session
 can never open a new account that reused the same id.
 
 **Q: How do I know your dorks really work?**
-Press **Test on sample documents**. It runs the dork on 19 invented files with different titles, types and years, and
+Press **Test on sample documents**. It checks the dork against 8 real documents from NIST, OWASP, arXiv and GitHub, and
 says why each one matches or not. Change one rule, for example remove the date, and you can predict which file comes
 back. It is offline, so it also works if Google shows a captcha.
 
@@ -200,5 +200,5 @@ summary for the domain owner.
 | Operators understood / retired flagged | 11 / 6 (plus quotes, OR, brackets, minus, ranges and *) |
 | Research platforms in the Live Gate | about 100 |
 | Automated tests | 66 |
-| Sample documents in the offline test | 19 |
+| Sample documents in the offline test | 8 real (NIST, OWASP, arXiv, GitHub) |
 | Modes | 2 (User, Developer) |

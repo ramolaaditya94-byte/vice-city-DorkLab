@@ -42,7 +42,7 @@ STEP 4. Check it
      If you still see the old page, press Ctrl + F5.
    - Sign in with your saved developer login.
    - Open Query Studio. You should see the big "Your dork" panel at the top
-     with the 4 steps: Choose, Build, Review, Run.
+     with the 3 steps: Build, Review, Run.
    - Scroll to the very bottom: "AI Quick Query" is a closed drawer there.
 
 
